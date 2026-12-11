@@ -122,6 +122,16 @@
   text-underline-offset: 4px;
 }
 
+.editions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.editions a {
+  padding-block: 5px;
+}
+
 .player {
   display: block;
   width: 100%;

@@ -3,7 +3,7 @@ import { siteIdentity } from '../../config/siteConfig'
 import styles from './exhibition.module.css'
 
 const title = '幻日 — PARHELION'
-const description = '光の核を囲む60枚のガラスの羽根が、音楽とともにほどけ、再び集まる。視点を動かして鑑賞できる54秒の3D作品。'
+const description = '光の核を囲む60枚のガラスの羽根。弦の刻みや低音に合わせて、水滴の軌道、赤い日食へと姿を変える54秒の3D作品。'
 const url = 'https://azuret.me/parhelion'
 const image = 'https://azuret.me/art/parhelion.jpg'
 
@@ -48,8 +48,8 @@ export default function ParhelionPage() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
-        <p>音に合わせて、光の周りを巡る60枚の羽根が水滴にほどけ、赤い日食をかたどります。</p>
-        <p>「音ありで再生」を押すと、約54秒の作品がループします。ドラッグで回転し、ホイールやピンチで拡大・縮小できます。一時停止中も視点を動かせます。</p>
+        <p>最初の32音がガラスの羽根を一枚ずつ照らします。低音が途切れると、今度は水滴の上を金色の光が巡ります。</p>
+        <p>約54秒で一周します。3D版は一時停止中もドラッグで回転、ホイールやピンチで拡大・縮小できます。</p>
         <dl>
           <dt>音楽</dt>
           <dd><a href="https://suno.com/song/825e8f1d-a38a-4f6d-81cb-ff6512ffd2fe" target="_blank" rel="noreferrer">幻日 — PARHELION / Suno</a></dd>
@@ -57,8 +57,13 @@ export default function ParhelionPage() {
           <dd><a href="https://x.com/studio_yebisu/status/2131483626630271359/video/1" target="_blank" rel="noreferrer">StudioYebisu の映像</a></dd>
           <dt>描画</dt>
           <dd>Three.js / WebGL 2</dd>
+          <dt>操作</dt>
+          <dd>Space で再生・一時停止<br />M で消音、R で視点を戻す</dd>
         </dl>
-        <a href="/art/parhelion.html">作品だけを開く</a>
+        <div className={styles.editions}>
+          <a href="/art/parhelion.html">作品だけを開く</a>
+          <a href="/art/parhelion.html#film">映像版で観る</a>
+        </div>
       </section>
       <iframe
         title={title}
