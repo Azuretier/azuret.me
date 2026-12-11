@@ -10,6 +10,7 @@ const image = 'https://azuret.me/art/parhelion.jpg'
 export const metadata: Metadata = {
   title: `${title} | ${siteIdentity.name}`,
   description,
+  icons: { icon: { type: 'image/svg+xml', url: 'data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Ccircle%20fill=%27%230a1c30%27%20stroke=%27%23feb978%27%20stroke-width=%273%27%20cx=%2716%27%20cy=%2716%27%20r=%2714%27/%3E%3Ccircle%20fill=%27%23fffac5%27%20cx=%2716%27%20cy=%2716%27%20r=%276%27/%3E%3C/svg%3E' } },
   alternates: { canonical: url },
   openGraph: {
     title, description, url, type: 'website', siteName: siteIdentity.name, locale: 'ja_JP',
