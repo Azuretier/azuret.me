@@ -109,6 +109,7 @@ export interface Translations {
     englishDescription: string
     hybridNotesTitle: string
     hybridNotesDescription: string
+    parhelionDescription: string
     openButton: string
   }
 
@@ -206,6 +207,7 @@ const en: Translations = {
     englishDescription: 'IELTS sprint tests, Task 2 planning, speaking cues, and daily English practice.',
     hybridNotesTitle: 'Hybrid Notes Desktop',
     hybridNotesDescription: 'A desktop-first note studio for paper capture, Edge import, and digital distilling.',
+    parhelionDescription: 'Explore a 54-second 3D sculpture of glass and light that moves to music.',
     openButton: 'Open',
   },
   widget: {
@@ -301,6 +303,7 @@ const ja: Translations = {
     englishDescription: 'IELTSスプリントテスト、Task 2プラン、スピーキング練習で毎日英語を鍛えられます。',
     hybridNotesTitle: 'ハイブリッドノート Desktop',
     hybridNotesDescription: '紙メモ、Edge タブ、デジタル整理をひとつに束ねるデスクトップノートアプリ。',
+    parhelionDescription: '音楽に合わせてガラスの羽根が舞う、54秒の3D作品。視点を動かして鑑賞できます。',
     openButton: '開く',
   },
   widget: {
@@ -396,6 +399,7 @@ const th: Translations = {
     englishDescription: 'ฝึก IELTS แบบสปรินต์ วางแผน Task 2 ฝึกพูด และใช้ภาษาอังกฤษทุกวัน',
     hybridNotesTitle: 'Hybrid Notes Desktop',
     hybridNotesDescription: 'เดสก์ท็อปโน้ตสตูดิโอที่รวมกระดาษ แท็บ Edge และการจัดระเบียบแบบดิจิทัลไว้ด้วยกัน',
+    parhelionDescription: 'หมุนชมประติมากรรมแก้วและแสงแบบ 3 มิติที่เคลื่อนไหวตามจังหวะดนตรีนาน 54 วินาที',
     openButton: 'เปิด',
   },
   widget: {
@@ -491,6 +495,7 @@ const es: Translations = {
     englishDescription: 'Pruebas rapidas de IELTS, planificacion de Task 2, speaking cues y practica diaria de ingles.',
     hybridNotesTitle: 'Hybrid Notes Desktop',
     hybridNotesDescription: 'Estudio de notas para escritorio que une papel, pestañas de Edge y organizacion digital.',
+    parhelionDescription: 'Explora una escultura 3D de cristal y luz que se mueve al ritmo de la música durante 54 segundos.',
     openButton: 'Abrir',
   },
   widget: {
