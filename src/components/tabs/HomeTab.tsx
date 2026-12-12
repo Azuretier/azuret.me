@@ -264,21 +264,26 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             </div>
           </button>
 
-          <a href="/parhelion" className={styles.projectCard} style={{ '--project-accent': '#7dd3fc' } as React.CSSProperties}>
-            <div className={styles.projectIconWrapper}>
-              <img src="/art/parhelion.jpg" alt="" width="48" height="48" loading="lazy" className="h-full w-full rounded-[11px] object-cover" />
-            </div>
-            <div className={styles.projectInfo}>
-              <div className={styles.projectTitle}>幻日 — PARHELION</div>
-              <div className={styles.projectDesc}>{t.projects.parhelionDescription}</div>
-            </div>
-            <div className={styles.projectAction}>
-              <span className={styles.projectOpenBtn}>{t.projects.openButton}</span>
-              <svg className={styles.projectArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12h14" /><path d="M12 5l7 7-7 7" />
-              </svg>
-            </div>
-          </a>
+          {[
+            { slug: 'parhelion', title: '幻日 — PARHELION', description: t.projects.parhelionDescription, accent: '#7dd3fc' },
+            { slug: 'tidal-glass', title: 'Tidal Glass', description: t.projects.tidalGlassDescription, accent: '#f0abfc' },
+          ].map(({ slug, title, description, accent }) => (
+            <a key={slug} href={`/${slug}`} className={styles.projectCard} style={{ '--project-accent': accent } as React.CSSProperties}>
+              <div className={styles.projectIconWrapper}>
+                <img src={`/art/${slug}.jpg`} alt="" width="48" height="48" loading="lazy" className="h-full w-full rounded-[11px] object-cover" />
+              </div>
+              <div className={styles.projectInfo}>
+                <div className={styles.projectTitle}>{title}</div>
+                <div className={styles.projectDesc}>{description}</div>
+              </div>
+              <div className={styles.projectAction}>
+                <span className={styles.projectOpenBtn}>{t.projects.openButton}</span>
+                <svg className={styles.projectArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" /><path d="M12 5l7 7-7 7" />
+                </svg>
+              </div>
+            </a>
+          ))}
         </div>
       </section>
 
