@@ -111,6 +111,7 @@ export interface Translations {
     hybridNotesDescription: string
     parhelionDescription: string
     tidalGlassDescription: string
+    aerisDescription: string
     openButton: string
   }
 
@@ -210,6 +211,7 @@ const en: Translations = {
     hybridNotesDescription: 'A desktop-first note studio for paper capture, Edge import, and digital distilling.',
     parhelionDescription: 'Explore a 54-second 3D sculpture of glass and light that moves to music.',
     tidalGlassDescription: 'Blue and pink light spirals around a glass sphere. Tap to send a ripple through it.',
+    aerisDescription: 'Explore a voxel island, fly over the bay and build under the northern lights.',
     openButton: 'Open',
   },
   widget: {
@@ -307,6 +309,7 @@ const ja: Translations = {
     hybridNotesDescription: '紙メモ、Edge タブ、デジタル整理をひとつに束ねるデスクトップノートアプリ。',
     parhelionDescription: '音楽に合わせてガラスの羽根が舞う、54秒の3D作品。視点を動かして鑑賞できます。',
     tidalGlassDescription: 'ガラスの球をめぐる青とピンクの光。画面に触れると、光の糸に波紋が広がります。',
+    aerisDescription: '夕暮れの入り江を飛び、オーロラの下で自由に建築できるボクセルゲーム。',
     openButton: '開く',
   },
   widget: {
@@ -404,6 +407,7 @@ const th: Translations = {
     hybridNotesDescription: 'เดสก์ท็อปโน้ตสตูดิโอที่รวมกระดาษ แท็บ Edge และการจัดระเบียบแบบดิจิทัลไว้ด้วยกัน',
     parhelionDescription: 'หมุนชมประติมากรรมแก้วและแสงแบบ 3 มิติที่เคลื่อนไหวตามจังหวะดนตรีนาน 54 วินาที',
     tidalGlassDescription: 'แสงสีฟ้าและสีชมพูหมุนวนรอบลูกแก้ว แตะหน้าจอเพื่อสร้างระลอกคลื่นบนเส้นแสง',
+    aerisDescription: 'สำรวจเกาะบล็อกสามมิติ บินเหนืออ่าว และสร้างสิ่งต่าง ๆ ใต้แสงเหนือ',
     openButton: 'เปิด',
   },
   widget: {
@@ -501,6 +505,7 @@ const es: Translations = {
     hybridNotesDescription: 'Estudio de notas para escritorio que une papel, pestañas de Edge y organizacion digital.',
     parhelionDescription: 'Explora una escultura 3D de cristal y luz que se mueve al ritmo de la música durante 54 segundos.',
     tidalGlassDescription: 'Hilos de luz azul y rosa giran en torno a una esfera de cristal. Toca la pantalla para crear ondas.',
+    aerisDescription: 'Explora una isla de bloques, vuela sobre la bahía y construye bajo la aurora boreal.',
     openButton: 'Abrir',
   },
   widget: {

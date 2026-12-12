@@ -5,17 +5,21 @@ import styles from './exhibition.module.css'
 interface ExhibitionProps {
   slug: string
   title: string
-  duration: number
+  duration?: number
   heading?: ReactNode
   children: ReactNode
   editions?: ReactNode
 }
 
+function PlaybackTime({ duration }: { duration: number }) {
+  const minutes = String(Math.floor(duration / 60)).padStart(2, '0')
+  const seconds = String(duration % 60).padStart(2, '0')
+  return <time dateTime={`PT${duration}S`}>{minutes}:{seconds}</time>
+}
+
 export default function Exhibition({ slug, title, duration, heading, children, editions }: ExhibitionProps) {
   const src = `/art/${slug}.html`
   const infoId = `about-${slug}`
-  const minutes = String(Math.floor(duration / 60)).padStart(2, '0')
-  const seconds = String(duration % 60).padStart(2, '0')
 
   return (
     <main className={styles.gallery} lang="ja">
@@ -30,7 +34,7 @@ export default function Exhibition({ slug, title, duration, heading, children, e
           {heading ?? title}
         </h1>
         <div className={styles.tools}>
-          <time dateTime={`PT${duration}S`}>{minutes}:{seconds}</time>
+          {duration !== undefined && <PlaybackTime duration={duration} />}
           <button type="button" popoverTarget={infoId} aria-label="作品情報と操作方法" title="作品情報と操作方法">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
