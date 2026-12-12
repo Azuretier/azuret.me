@@ -19,7 +19,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en')
 
   useEffect(() => {
-    const saved = localStorage.getItem('locale') as Locale | null
+    let saved: Locale | null
+    try {
+      saved = localStorage.getItem('locale') as Locale | null
+    } catch {
+      // Storage may be blocked even when the page itself is allowed to load.
+      return
+    }
     if (saved && saved in translations) {
       setLocaleState(saved)
     }
@@ -27,7 +33,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLocale = (l: Locale) => {
     setLocaleState(l)
-    localStorage.setItem('locale', l)
+    try {
+      localStorage.setItem('locale', l)
+    } catch {
+      // Keep the selected language in memory for this visit.
+    }
   }
 
   return (

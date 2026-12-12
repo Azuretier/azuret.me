@@ -59,7 +59,7 @@ export default function ParhelionPage() {
           <dt>描画</dt>
           <dd>Three.js / WebGL 2</dd>
           <dt>操作</dt>
-          <dd>Space で再生・一時停止<br />M で消音、R で視点を戻す</dd>
+          <dd>再生前も再生中も、金色のバーか ↑ ↓ で音量調整<br />M で消音・解除、Space で再生・一時停止<br />R で視点を戻す</dd>
         </dl>
         <div className={styles.editions}>
           <a href="/art/parhelion.html">作品だけを開く</a>
