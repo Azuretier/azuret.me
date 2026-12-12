@@ -112,6 +112,7 @@ export interface Translations {
     parhelionDescription: string
     tidalGlassDescription: string
     aerisDescription: string
+    seaDescription: string
     openButton: string
   }
 
@@ -212,6 +213,7 @@ const en: Translations = {
     parhelionDescription: 'Explore a 54-second 3D sculpture of glass and light that moves to music.',
     tidalGlassDescription: 'Blue and pink light spirals around a glass sphere. Tap to send a ripple through it.',
     aerisDescription: 'Explore a voxel island, fly over the bay and build under the northern lights.',
+    seaDescription: 'Dive into the space of a single breath. Each light you choose adds a note to your melody.',
     openButton: 'Open',
   },
   widget: {
@@ -310,6 +312,7 @@ const ja: Translations = {
     parhelionDescription: '音楽に合わせてガラスの羽根が舞う、54秒の3D作品。視点を動かして鑑賞できます。',
     tidalGlassDescription: 'ガラスの球をめぐる青とピンクの光。画面に触れると、光の糸に波紋が広がります。',
     aerisDescription: '夕暮れの入り江を飛び、オーロラの下で自由に建築できるボクセルゲーム。',
+    seaDescription: '母の息継ぎ、〇・八秒に広がる百層の海。光を選んで潜るたび、あなたの旋律に一音が加わります。',
     openButton: '開く',
   },
   widget: {
@@ -408,6 +411,7 @@ const th: Translations = {
     parhelionDescription: 'หมุนชมประติมากรรมแก้วและแสงแบบ 3 มิติที่เคลื่อนไหวตามจังหวะดนตรีนาน 54 วินาที',
     tidalGlassDescription: 'แสงสีฟ้าและสีชมพูหมุนวนรอบลูกแก้ว แตะหน้าจอเพื่อสร้างระลอกคลื่นบนเส้นแสง',
     aerisDescription: 'สำรวจเกาะบล็อกสามมิติ บินเหนืออ่าว และสร้างสิ่งต่าง ๆ ใต้แสงเหนือ',
+    seaDescription: 'ดำดิ่งสู่ทะเลร้อยชั้นในชั่วลมหายใจเดียว ทุกดวงแสงที่เลือกจะเพิ่มโน้ตหนึ่งตัวให้ทำนองของคุณ',
     openButton: 'เปิด',
   },
   widget: {
@@ -506,6 +510,7 @@ const es: Translations = {
     parhelionDescription: 'Explora una escultura 3D de cristal y luz que se mueve al ritmo de la música durante 54 segundos.',
     tidalGlassDescription: 'Hilos de luz azul y rosa giran en torno a una esfera de cristal. Toca la pantalla para crear ondas.',
     aerisDescription: 'Explora una isla de bloques, vuela sobre la bahía y construye bajo la aurora boreal.',
+    seaDescription: 'Sumérgete en un mar de cien capas que cabe en un suspiro. Cada luz que elijas añade una nota a tu melodía.',
     openButton: 'Abrir',
   },
   widget: {
