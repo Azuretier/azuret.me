@@ -17,7 +17,7 @@ const maxBytes = 15000
 const roomTTL = 52
 const offerTTL = 64
 const responseTTL = 25
-const protocol = 3
+const protocol = 4
 type RoomInfo = {code: string, mode: number, rift: boolean, count: number, public: boolean, expires: number}
 type Room = RoomInfo & { owner: string, approval: boolean }
 type Offer = { id: string, sdp: string, expires: number }
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
   const {op} = data
   if (!permit(req,op==='open'||op==='knock')) return fail('rate',429)
   try {
-    const store = getCache({namespace:'aeris-v3'})
+    const store = getCache({namespace:'aeris-v4'})
     async function get<T>(key: string) { return (await store.get(key)) as T | null }
     const set = (key: string, value: unknown, ttl: number) => store.set(key,value,{ttl})
     const directory = async () => ((await get<RoomInfo[]>('index')) || [])

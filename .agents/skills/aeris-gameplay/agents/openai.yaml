@@ -1,0 +1,4 @@
+interface:
+  display_name: "AERIS | Gameplay"
+  short_description: "AERISの戦闘・冒険・ポーションと協力プレイを実装し検証する"
+  default_prompt: "$aeris-gameplay を使い、AERISの戦闘と成長要素を拡張して、セーブと協力プレイを検証してください。"

@@ -1,0 +1,421 @@
+:root{--woodland:url(asset:free);--citadel:url(asset:story)}
+/* Worlds. The four panoramas are captured in-engine by landscapes.mjs. */
+#panel [data-page=journey]>.row>span{display:none}
+#panel [data-page=journey]>.row{display:block}
+#panel #modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.37vw,22px);padding:4px;width:100%}
+#panel #modes button{position:relative;display:flex;flex-direction:column;justify-content:end;align-items:flex-start;isolation:isolate;
+  min-height:clamp(125px,23.5vh,254px);padding:1.24em 1.55em;overflow:hidden;
+  border:2px solid #719aba;box-shadow:0 5px #001538a1;border-radius:14px;background:#112c5d;color:white;
+  text-shadow:0 2px 1px #06193a,0 1px 11px #02152f;transform:skew(-3deg)}
+#panel #modes button:before{content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(10deg,#061630 1%,#041634ab 30%,transparent 73%),var(--scene) center/cover;
+  transition:transform .36s ease}
+[data-mode=free]{--scene:var(--woodland)}
+[data-mode=survival]{--scene:url(asset:survival)}
+[data-mode=story]{--scene:var(--citadel)}
+#panel #modes button:is(:hover,:focus-visible,.active):before{transform:scale(1.064)}
+#panel #modes button.active{outline:2px solid #ffaf1e;border-color:#fff376;box-shadow:0 6px #cf591c,0 8px 24px #ffa82342}
+#panel #modes button.active:after{content:'✓';position:absolute;display:grid;place-items:center;right:5%;top:7%;background:var(--lemon);color:#122344;width:1.77em;aspect-ratio:1;border-radius:50%;border:2px solid #fff6a7;box-shadow:0 3px #bc521c;text-shadow:none;font-weight:900;font-size:1.4em}
+#panel #modes strong{font:900 italic clamp(18px,1.9vw,30px)/1.52 var(--heavy);letter-spacing:.045em}
+#panel #modes small{letter-spacing:.09em;font-size:.97em;color:var(--ice)}
+#panel #modes button.active strong,#panel #modes button.active small{color:#ffea90}
+#panel #modeInfo{margin:1.4em 0 1.2em 0;color:#e7f4ff;padding-left:1.05em;border-left:4px solid var(--aqua);font-size:.96em}
+#quests{border:1px solid #80dfff57;border-radius:14px;box-shadow:0 5px #00133162;
+  background:linear-gradient(99deg,#0c2348 34%,#101d3cc9 57%,#07122b04 87%),url(asset:caldera) right center / 50% auto no-repeat,#101637;
+  padding:clamp(16px,2vw,31px);overflow:hidden}
+.story:not(.rift) #quests{background:linear-gradient(103deg,#0c2348 30%,#10234ada 62%,#07122b08 87%),var(--citadel) right center / 50% auto no-repeat,#101637}
+#panel #questLabel{font:700 .9em 'Space',var(--heavy);color:var(--aqua);letter-spacing:.16em}
+#panel #questTitle{font:900 1.83em/1.52 var(--heavy);letter-spacing:.05em;margin:.17em 0 .32em}
+#panel #questInfo{color:#eef4ff;max-width:61%;margin:0 0 1em}
+#panel #quests button{margin-right:9px;min-height:3em}
+#panel #travel:enabled,#panel #retry:enabled,#panel #joinRoom:enabled{background:linear-gradient(#a8fff4,#40dfeb);box-shadow:inset 0 -4px #158db2;color:var(--ink);border:1px solid #b8ffff}
+#panel #travel:disabled{color:#b5c8e2}
+#panel #trials{margin-top:1em;background:#071f40f7;clip-path:var(--corner);padding:.92em 1em}
+#panel #trials h3{margin-top:0;color:var(--gold)}
+#trials>div{display:flex;gap:7px}
+#panel #trials button{flex:1;margin:0;padding:.62em .2em}
+#trials small{display:block;color:#aceff6;margin-top:.4em}
+#recipes{margin-top:1.36em;padding:.7em 1em 1em;color:#daeafa;background:#0b1d3bd9;border-radius:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#recipes h3,#recipes>small{margin:.28em 0;grid-column:1/-1}
+#recipes>small{grid-row:3;color:#b7d6ed}
+#recipes button{display:grid;font-size:.94em;padding:.74em .54em;gap:.38em}
+#crafted{margin-left:1em;color:#62fbe7}
+#recipes button small{color:#e4d3a3}
+#recipes button:focus-visible small{color:#0d2b46}
+#panel [data-page=items]{--hue:var(--lemon);--armGap:clamp(9px,1.3vw,21px)}
+#armoryGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,.68vw,14px)}
+#panel #armoryGrid button{display:grid;grid-template-columns:44% 56%;grid-template-rows:55% 45%;align-items:center;padding:4px;background:linear-gradient(132deg,#244271,#111f46);overflow:hidden;
+  height:clamp(64px,10.5vh,114px);border:2px solid #5c7da2;position:relative;color:white;letter-spacing:.045em}
+#armoryGrid canvas{width:100%;max-height:100%;object-fit:contain;grid-row:1/-1;grid-column:1;image-rendering:pixelated}
+#panel #armoryGrid button:before{content:attr(data-state);font-size:.79em;color:var(--gemTone);grid-column:2;grid-row:2;align-self:start}
+#panel #armoryGrid button:is(.active,:hover,:focus-visible){
+  border-color:var(--gemTone);box-shadow:inset 0 -4px var(--gemTone);background:linear-gradient(145deg,color-mix(in srgb,var(--gemTone) 31%,#161e3e),#132045)}
+#forge{margin-top:var(--armGap);display:grid;grid-template-columns:40% minmax(0,1fr);gap:var(--armGap)}
+#details,#collection{display:flex;flex-direction:column;background:#071d3dd6;border:1px solid var(--line);border-radius:13px;padding:clamp(12px,1.15vw,22px);min-width:0}
+#details .itemHero{display:flex;align-items:center;background:radial-gradient(circle at 19% 50%,color-mix(in srgb,var(--hue) 30%,#101b3b),transparent 43%),linear-gradient(125deg,#1b3f61,#081939);
+  min-height:clamp(118px,16.2vh,192px);gap:7px;overflow:hidden;clip-path:var(--corner);margin:0 0 8px}
+.itemArt{width:41%;position:relative;flex:none;display:grid;place-items:center;background:repeating-conic-gradient(#fff1 0deg 7deg,transparent 9deg 20deg);mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 141%)}
+.itemArt canvas{width:min(98%,19vh);aspect-ratio:1;image-rendering:pixelated;filter:drop-shadow(3px 4px 2px #02183b77)}
+#panel .itemTitle{padding:8px 0}
+#panel .itemTitle h2{font:900 clamp(17px,1.6vw,26px)/1.5 var(--heavy);color:white;letter-spacing:.02em;margin:.12em 0}
+#panel .itemTitle small{color:var(--hue);font-size:.79em}
+#panel .itemTitle strong{color:#ffde85;font-size:.88em}
+#panel #inspectGear{background:#11476a;color:#d9ffff;border:1px solid #76e5eb99;clip-path:none;font-size:.82em}
+#panel #inspectGear:is(:hover,:focus-visible){background:#fff3a1;color:#182445}
+#trait{padding:.64em .75em;margin-bottom:.42em;color:#ffe28c;background:#ffc95014;border-left:3px solid #fbc856;font-size:.9em}
+#panel #techniques{color:var(--hue);font-size:.88em;margin:.4em 0;letter-spacing:.02em}
+#spellRule{display:flex;align-items:center;gap:10px;padding:.62em .36em;border-block:1px solid var(--line)}
+#spellRule svg{width:2em;height:2em;color:var(--hue)}
+#spellRule strong{color:#aaf9fb;display:block;font-size:.92em;margin-bottom:.27em}
+#spellRule span,#panel #itemInfo{color:#c4d6ef;line-height:1.54;font-size:.84em}
+#panel #itemInfo{margin:.5em 0 .83em}
+#panel #wear{margin-top:auto;min-height:3em}
+#collection .row{min-height:2.2em}
+#collection h3{margin:0}
+#credits{color:var(--lemon)}
+#matGrid{display:grid;margin:10px 0 12px;flex:1;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,.47vw,8px)}
+#panel #matGrid button{position:relative;display:grid;place-content:center;justify-items:center;gap:5px;padding:.5em 0;font-size:.86em;min-height:4.75em;background:linear-gradient(153deg,#163562,#0e254a);color:#b2c8e2;border:1px solid #315681}
+#panel #matGrid button:is(.available,.owned){color:white;background:linear-gradient(158deg,#254c73,#193151);border-color:#5790ac}
+#panel #matGrid button:is(:hover,:focus-visible,.active){background:linear-gradient(150deg,#664551,#2d2943);border-color:var(--gold);box-shadow:inset 0 -3px #ffba44;color:#fff9bf}
+#matGrid button canvas{height:clamp(26px,4.65vh,56px);width:auto;max-width:100%;image-rendering:pixelated;opacity:.62;filter:drop-shadow(0 2px 0 #0c1039a6)}
+#matGrid :is(.available,.active,.owned) canvas{opacity:1}
+#matGrid em{position:absolute;right:.38em;top:.31em;line-height:1;font:600 .86em var(--mono);color:#98b6df}
+#matGrid .owned em{color:#65fdd5}
+#matGrid .ready em{color:#ffdd6a}
+#dropHint{font-size:.9em;color:var(--ice)}
+#panel #trade{font-size:.9em}
+#panel #rankInfo{font-size:.86em;color:#c5dcf6;margin:.72em .2em}
+/* Alchemy */
+#alchemy{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto minmax(min-content,1fr) auto;gap:15px}
+.shelfCaption,#flaskHelp{display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1}
+#panel .shelfCaption h2{margin:0}
+#dewTotal{color:#6cfff0;display:flex;align-items:center;gap:9px;padding:.38em 1.1em;background:#0c274a;border:1px solid #87faff69;border-radius:30px}
+#dewTotal:before{content:"";width:.82em;height:.82em;transform:rotate(45deg);box-shadow:0 0 9px #2ccddb96;background:linear-gradient(135deg,#e4fffa 24%,#3de7df 24% 60%,#11a7d8 60%);border:1px solid #bbfeff;border-radius:2px 8px 8px}
+#flaskShelf{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,minmax(125px,1fr));gap:10px}
+#panel #flaskShelf button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.35em;
+  background:radial-gradient(circle at 55% 31%,color-mix(in srgb,var(--flask) 37%,#143158),#0e294e 73%);
+  border-radius:14px;border:2px solid #5579a1;position:relative;overflow:hidden;color:white}
+#flaskShelf button svg{width:min(68%,14vh);height:min(14vh,139px);filter:drop-shadow(0 6px 5px #021e42aa);transition:transform .3s ease}
+#panel #flaskShelf button:is(:hover,[aria-pressed=true]){border-color:var(--lemon);box-shadow:inset 0 -4px var(--gold)}
+#panel #flaskShelf button:is(:hover,[aria-pressed=true]) svg{transform:translateY(-4px) rotate(7deg)}
+#flaskShelf b{font-size:1.06em;letter-spacing:.1em}
+#panel #flaskShelf small{position:absolute;top:.75em;right:.91em;font:700 1.05em 'Space'}
+#flaskShelf .belt:before{content:'装備中';position:absolute;left:0;top:0;background:var(--gold);font-size:.75em;color:var(--ink);padding:.45em .98em;border-bottom-right-radius:8px}
+#flaskDetail{display:grid;grid-template-columns:44% 1fr;align-items:center;gap:12px;padding:3% 6% 3% 2%;border-radius:15px;overflow:hidden;
+  background:radial-gradient(ellipse at 24% 48%,color-mix(in srgb,var(--flask) 29%,#0e2d53),transparent 53%),linear-gradient(120deg,#142854,#0a2041);
+  border:1px solid color-mix(in srgb,var(--flask) 48%,#2b4460)}
+#flaskArt{position:relative;display:grid;place-items:center;isolation:isolate;aspect-ratio:1}
+#flaskArt:before,#flaskArt:after{content:"";position:absolute;inset:1%;border-radius:50%;z-index:-1}
+#flaskArt:before{border:1px solid var(--flask);opacity:.56;background:repeating-conic-gradient(#fff1 0 2deg,transparent 2deg 15deg)}
+#flaskArt:after{inset:6%;border:3px dashed var(--flask);opacity:.66;animation:runeOrbit 54s linear infinite}
+@keyframes runeOrbit{to{rotate:360deg}}
+#flaskArt svg{width:63%;height:auto;filter:drop-shadow(0 12px 9px #06183e77);animation:floatBottle 3s infinite ease-in-out alternate}
+@keyframes floatBottle{from{transform:translateY(-4%) rotate(-11deg)}to{transform:translateY(3%) rotate(-3deg)}}
+#flaskDetail small{color:var(--flask);letter-spacing:.23em;font-weight:900}
+#panel #flaskName{font-size:clamp(19px,1.9vw,34px);white-space:nowrap}
+#panel #flaskTip{color:#ecf9ff;font-size:1.08em;min-height:3.4em;line-height:1.68}
+#panel #flaskRule{color:#bad3ec;font-size:.88em}
+#flaskActions{display:grid;gap:8px;margin:1.23em 0}
+#panel #flaskActions button{min-height:clamp(40px,5.56vh,62px)}
+#flaskHelp{justify-content:start;background:#0a2041c2;border-left:4px solid var(--aqua);padding:1em 1.5em;font-size:.92em}
+#flaskHelp b{color:var(--gold)}
+#flaskHelp span:last-child{margin-left:auto;color:var(--ice)}
+/* Multiplayer. The code is visible only to the host in this panel. */
+#roomBanner{display:flex;align-items:center;gap:20px;border:1px solid #71e9ff66;border-radius:13px;overflow:hidden;
+  background:linear-gradient(95deg,#0e4264 30%,#15446da3 68%,#1b3f6052),var(--woodland) right 47%/66% auto no-repeat,#163868;
+  padding:1em 1.62em}
+#roomBanner svg{width:3.4em;height:3.4em;color:#7effea}
+#panel #roomTitle{font-style:italic;margin:0;font-size:1.64em}
+#panel #partyMode{font-size:.78em;color:var(--ice);letter-spacing:.17em}
+#panel #connection{margin:1em .25em .8em;min-height:1.58em;color:#fff1c7;font-size:1em}
+#lobby,#hosting,#direct{background:#071d3dd6;padding:1.16em 1.3em;border:1px solid var(--line);border-radius:12px}
+#offerRoom,#joinForm,#inviteRow,#panel .netRow,.manualRow{display:flex;gap:9px;align-items:center}
+#offerRoom{justify-content:space-between;padding-bottom:1.12em;border-bottom:1px solid var(--line)}
+#panel #hostRoom{min-width:36%}
+#panel [data-page=online] label{display:flex;align-items:center;gap:.65em;color:#cff0ff;font-size:.93em;cursor:pointer;min-height:38px}
+#panel [data-page=online] input[type=checkbox]{appearance:none;display:grid;place-items:center;width:23px;height:23px;flex:none;border:2px solid #76b4d4;background:#091c3e;border-radius:5px;color:transparent;cursor:pointer;margin:0}
+#panel [data-page=online] input[type=checkbox]:checked{background:#73ffdd;color:var(--ink);border-color:#b1fff5}
+#panel [data-page=online] input[type=checkbox]:after{content:'';width:11px;height:6px;transform:translateY(-2px) rotate(-45deg);border-left:3px solid currentColor;border-bottom:3px solid currentColor}
+#panel #code,#direct textarea{display:block;min-width:0;color:white;flex:1;padding:.91em 1.1em;font:600 .91em var(--mono),var(--heavy);background:#07162f;border:1px solid #427da0;border-radius:9px;caret-color:var(--aqua);box-shadow:inset 0 4px #020b2580}
+#panel #code::placeholder,#direct textarea::placeholder{color:#9eb6cf}
+#panel #joinRoom{width:22%}
+#panel [data-page=online] .row{margin:1em 0 .5em}
+#panel #listing,#panel .netRow{padding:.8em 1em;background:#153355;color:#b8d4ed;border-radius:8px}
+#panel .netRow{margin:6px 0}
+#panel #inviteRow{gap:1em;flex-wrap:wrap}
+#inviteRow small{color:#bbdcff}
+#invite{font:700 1.56em var(--mono);letter-spacing:.05em;color:#ffe68d}
+#panel .netRow span{margin-right:auto;flex:1}
+#panel .netRow button,#panel #refreshRooms{padding:.53em .9em;font-size:.91em}
+#panel #disconnect{color:#ffccd2;background:#632943;margin-top:.9em}
+#panel [data-page=online] p{font-size:.88em}
+#panel #privacy{font-size:.8em;line-height:1.6;color:#b0cbeb}
+#direct{margin:1em 0 .67em}
+#direct summary{cursor:pointer;display:flex;align-items:center;gap:.69em;color:#bcfaff;font-size:.94em;list-style:none}
+#direct summary::-webkit-details-marker{display:none}
+#direct summary:before{content:'›';font-size:1.6em;line-height:.9}
+#direct[open] summary:before{transform:rotate(90deg)}
+#direct textarea{width:100%;resize:none}
+.manualRow{margin:.7em 0}
+#direct .netBtn{flex:1;padding:.68em .25em;font-size:.85em}
+#choice{width:min(470px,93vw);max-height:94dvh;margin:auto;padding:clamp(16px,3vw,32px);background:linear-gradient(145deg,#183958,#0a1d3e 70%);color:#f6faff;border:2px solid #7ad6fa;border-radius:17px;text-align:center;box-shadow:0 12px #03142aa3}
+#choice::backdrop{background:#020f26c9;backdrop-filter:blur(7px)}
+#choice svg{width:46px;height:46px;margin:auto;color:#ffde67}
+#choice h2{margin:12px auto 8px;font:900 1.45em var(--heavy);color:#ffe776}
+#choice p{line-height:1.72;color:#dbedff;margin:.75em auto 1.6em}
+#choice div{display:flex;justify-content:center;gap:12px}
+#choice button{flex:1;min-height:45px}
+#fallen{backdrop-filter:blur(5px);background:#0c123a91}
+#fallen section{max-width:91vw;color:white;border-radius:14px;background:linear-gradient(117deg,#102b4f,#142240);border:2px solid #8dd5f6;text-align:center}
+#fallen button{height:46px}
+@media(min-width:960px){
+  #panel [data-page=settings]{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 13px}
+  #panel [data-page=settings]>.row{min-height:clamp(55px,9vh,98px);margin:0;padding:8px 1.06em}
+  #panel [data-page=settings]>.row:nth-child(n+2):nth-child(-n+5){grid-column:1}
+  #panel [data-page=settings]>.row:nth-child(6){grid-row:2;grid-column:2}
+  #panel [data-page=settings]>.row:nth-child(7){grid-row:3;grid-column:2}
+  #panel [data-page=settings]>.row:nth-child(8){grid-row:4;grid-column:2}
+  #panel [data-page=settings]>.row:nth-child(9){grid-row:5;grid-column:2}
+  #panel [data-page=settings] .sectionCap{grid-column:1/-1}
+  #panel [data-page=settings] .group{width:69%}
+  #panel [data-page=settings] .group button{padding:.75em 0;white-space:nowrap}
+  #panel [data-page=settings] .textButton{padding:.75em}
+}
+@media(max-height:730px) and (min-width:960px){
+  #panel [data-page=settings]>.row{min-height:clamp(48px,8vh,63px)}
+  #panel .sectionCap{padding:.1em .2em .42em}
+  #panel #modes button{min-height:21vh}
+  #quests{padding:1em 1.4em}
+  #panel #modeInfo{margin:.96em 0}
+  #panel #armoryGrid button{height:clamp(58px,9.35vh,73px)}
+  #details,#collection{padding:10px}
+  #panel #matGrid button{min-height:4.1em}
+  #details .itemHero{min-height:108px}
+  #panel #forge #trait{padding:.42em .65em}
+  .itemArt canvas{width:113px}
+  #spellRule{padding:.43em}
+  #flaskShelf button svg{height:11vh}
+}
+@media(max-width:959px){
+  #panel{font-size:13px}
+  #panel nav button{gap:6px;letter-spacing:.03em}
+  #panel nav button svg{width:1.24em;height:1.24em}
+  #panel #palette{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #panel #palette button{padding:9px 0}
+  #panel #palette canvas{width:58%;max-width:76px}
+  #panel .keyGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #panel #modes button{padding:.9em;min-height:min(21vh,19vw)}
+  #panel #modes strong{font-size:clamp(14px,2.15vw,19px)}
+  #panel #modes small{letter-spacing:0;font-size:.84em}
+  #panel #modes button.active:after{font-size:1em}
+  #panel #questTitle{font-size:1.43em}
+  #panel #quests{background-size:auto,cover}
+  #panel #questInfo{max-width:72%;font-size:.92em;text-shadow:0 1px 5px #081226}
+  #panel #armoryGrid button{height:8.5vh;min-height:57px;font-size:12px}
+  #panel #forge{grid-template-columns:42% minmax(0,1fr)}
+  #details,#collection{padding:9px}
+  #panel .itemTitle h2{font-size:15px}
+  #panel .itemTitle small,#panel .itemTitle strong{font-size:10px}
+  .itemArt{width:39%}
+  #panel #matGrid button{font-size:10px}
+  #matGrid canvas{height:26px}
+  #panel #rankInfo{font-size:11px}
+  #flaskDetail{grid-template-columns:1fr;text-align:center;padding:10px 7%}
+  #flaskArt{width:min(16vh,145px);justify-self:center}
+  #panel #flaskTip{min-height:0;font-size:1em}
+  #flaskShelf button svg{width:76%;height:auto;max-height:128px}
+  #flaskShelf{grid-template-rows:repeat(2,minmax(118px,1fr))}
+  #panel #flaskShelf button{padding:10px}
+  #flaskHelp span:last-child{display:none}
+  #recipes{grid-template-columns:repeat(2,1fr)}
+  #recipes>small{grid-row:4}
+}
+@media(max-width:745px),(max-height:535px){
+  #shade{padding:max(7px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+  #panel{font-size:12px;gap:7px;--rh:40px}
+  #panel header{min-height:39px;gap:10px;padding:0 3px}
+  #panel h1{font-size:21px}
+  #panel #pageSigil{width:34px;height:34px;font-size:21px}
+  #panel .menuHeading{gap:8px}
+  #panel #pageEnglish{font-size:10px;letter-spacing:.14em}
+  #panel nav{gap:2px;padding:4px}
+  #panel nav button{font-size:11px;gap:4px;height:38px;letter-spacing:0}
+  #panel nav button svg{width:16px;height:16px}
+  #panel #resume{min-width:160px}
+  #panel [data-page=settings]>.row{min-height:46px;padding:6px 10px}
+  #panel .switch{transform:scale(.93);transform-origin:right}
+  #panel .group button{font-size:11px;white-space:nowrap}
+  #menuFoot{gap:8px;padding-top:6px;min-height:42px}
+  #menuControls{gap:8px}
+  #menuControls span{gap:3px;font-size:10px}
+  #menuControls kbd{padding:4px;min-width:18px}
+  #panel #modes button{min-height:104px}
+  #panel #modes strong{font-size:13px;letter-spacing:.01em}
+  #panel #armoryGrid button{display:flex;gap:6px;justify-content:center;font-size:11px}
+  #armoryGrid canvas{width:38%}
+  #panel #armoryGrid button:before{display:none}
+  #flaskHelp{font-size:11px;padding:9px;gap:8px}
+  #flaskHelp b{white-space:nowrap}
+  #panel #alchemy{gap:10px}
+  #panel #flaskShelf button svg{height:68%;width:90%}
+}
+@media(max-width:610px){
+  #panel header .menuHeading{gap:8px}
+  #panel #pageEnglish{display:none}
+  #menuMeta{font-size:.92em}
+  #panel #menuFoot{justify-content:space-between}
+  #menuControls{display:none}
+  #panel #resume{min-width:0;flex:1;margin-left:7px}
+  #panel #toTitle{font-size:12px}
+  #panel nav button{flex-direction:column;gap:3px;height:48px;font-size:10px;transform:none;border-radius:6px}
+  #panel nav button:enabled:is(.active,:focus-visible){transform:none}
+  #panel nav button svg{width:19px;height:19px}
+  #panel #modes{gap:6px;padding:4px}
+  #panel #modes button{min-height:124px;gap:2px;padding:4px 3px 10px;align-items:center;border-radius:8px;transform:none}
+  #panel #modes strong{font-size:clamp(10px,2.95vw,14px);white-space:nowrap;letter-spacing:-.03em}
+  #panel #modes small{font-size:9px}
+  #panel #modeInfo{margin:14px 0}
+  #panel #questInfo{max-width:none;font-size:12px;text-shadow:0 1px 4px #031734}
+  #panel #quests{background-size:auto,cover;background-position:center}
+  #panel #questTitle{font-size:19px}
+  #panel #quests button{margin:4px 3px 4px 0;padding:.68em}
+  #panel #trials button{padding:.55em .12em;font-size:10px}
+  #panel .keyGrid div{font-size:10px;padding:.6em .5em;display:grid;justify-items:start;grid-template-rows:auto auto;gap:.5em}
+  #panel [data-page=settings] .group{width:66%}
+  #panel [data-page=settings] .group button{padding:.82em .24em;font-size:10px}
+  #panel .textButton{padding:.75em .63em}
+  #panel #saved{max-width:50%;text-align:right}
+  #panel #armoryGrid{gap:3px}
+  #panel #armoryGrid button{height:62px;flex-direction:column;gap:3px;letter-spacing:0;padding:2px;font-size:10px}
+  #armoryGrid canvas{width:min(85%,34px);height:auto}
+  #panel #forge{display:flex;flex-direction:column}
+  #panel #details .itemHero{min-height:100px}
+  .itemArt canvas{width:107px}
+  #panel .itemTitle h2{font-size:17px}
+  #panel #itemInfo,#spellRule span{font-size:11px}
+  #panel #matGrid button{min-height:57px}
+  #matGrid canvas{height:26px}
+  #panel #alchemy{display:flex;flex-direction:column}
+  #flaskShelf{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;gap:5px}
+  #panel #flaskShelf button{aspect-ratio:auto;height:clamp(87px,13.4vh,126px);padding:16px 2px 5px;border-radius:9px}
+  #panel #flaskShelf button svg{width:auto;max-width:96%;height:70%}
+  #panel #flaskShelf button b{font-size:11px}
+  #panel #flaskShelf small{font-size:10px;top:4px;right:5px}
+  #flaskShelf .belt:before{padding:3px 4px;font-size:9px}
+  #flaskDetail{padding:10px 4%;gap:7px}
+  #flaskArt{width:clamp(68px,13.2vh,143px)}
+  #panel #flaskName{font-size:18px;margin:3px 0}
+  #panel #flaskTip{margin:0}
+  #flaskActions{margin:10px auto;gap:6px}
+  #panel #flaskActions button{min-height:38px}
+  #panel #flaskRule{margin:0}
+  #flaskHelp{display:block;line-height:1.5}
+  #flaskHelp b{display:block}
+  #offerRoom{display:grid;gap:6px}
+  #hostRoom{width:100%}
+  #lobby,#hosting,#direct{padding:.75em}
+  #panel #roomBanner{padding:10px 14px;gap:12px}
+  #roomBanner svg{width:31px;height:31px}
+  #panel #roomTitle{font-size:1.36em}
+  #direct .manualRow{display:grid;gap:5px}
+  #panel #invite{font-size:1.27em}
+  #panel .netRow{flex-wrap:wrap}
+}
+@media(max-width:365px){
+  #panel{font-size:11px}
+  #panel nav{padding:3px 1px;gap:0}
+  #panel nav button{padding:0 1px;font-size:10px}
+  #menuMeta span{display:none}
+  #panel [data-page=settings]>.row{padding-inline:6px}
+  #panel .textButton{font-size:10px}
+  #panel #matGrid button{font-size:9px}
+  #panel #armoryGrid button{font-size:9px}
+  #panel #forge #collection,#panel #details{padding:6px}
+  #panel #flaskShelf .belt:before{font-size:8px}
+  #panel #modes button strong{font-size:9px}
+}
+@media(max-height:535px){
+  #panel{--rh:33px;gap:4px}
+  #panel header{min-height:31px}
+  #panel #pageSigil{height:27px;width:29px;font-size:17px}
+  #panel h1{font-size:18px}
+  #menuMeta{display:flex;gap:9px;align-items:center}
+  #panel #close{width:29px}
+  #panel nav{padding:3px}
+  #panel nav button{flex-direction:row;font-size:11px;height:31px;gap:4px}
+  #panel nav button svg{width:15px;height:15px}
+  #menuControls{display:none}
+  #panel #menuFoot{min-height:35px;padding-top:3px;justify-content:space-between}
+  #panel #resume,#panel #toTitle{flex:none;font-size:12px;height:32px;min-width:133px}
+  #panel #modes button{min-height:84px;padding:.41em .79em}
+  #panel #modes strong{font-size:14px}
+  #panel #modeInfo{margin:.75em 0}
+  #panel #quests{padding:11px 17px}
+  #panel #flaskDetail{display:grid;grid-template-columns:31% minmax(0,1fr);padding:8px;text-align:left}
+  #flaskArt{width:99%}
+  #flaskShelf{grid-template-rows:repeat(2,120px)}
+  #panel #flaskName{font-size:16px}
+  #panel #flaskActions button{min-height:31px}
+  #panel #flaskActions{gap:4px}
+  #panel #flaskRule{line-height:1.48}
+  #panel .keyGrid{grid-template-columns:repeat(3,1fr)}
+  #panel .keyGrid div{font-size:10px}
+  #panel #armoryGrid button{flex-direction:row;min-height:43px;height:43px}
+  #armoryGrid canvas{width:min(43%,34px)}
+  #panel #flaskShelf button svg{height:69px}
+  #choice svg{display:none}
+  #choice h2{margin-top:0}
+}
+@media(max-height:535px) and (max-width:610px){
+  #panel #alchemy{display:grid;grid-template-columns:38% minmax(0,1fr)}
+  #panel #flaskShelf{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+  #panel #flaskShelf button{height:110px}
+  #panel #flaskName{font-size:14px;white-space:normal}
+}
+@media(max-width:470px) and (max-height:535px){
+  #panel nav button i{display:none}
+  #panel #modes strong{font-size:10px}
+  #panel #modes button{min-height:89px;padding:0 3px 5px}
+  #panel #flaskDetail{display:block;text-align:center}
+  #panel #flaskArt{max-width:98px;margin:auto}
+  #panel #armoryGrid button{height:55px;flex-direction:column}
+  #panel .keyGrid{grid-template-columns:1fr 1fr}
+}
+.mobile #menuControls{display:none}
+.mobile #menuFoot{justify-content:space-between}
+.mobile #titleFoot{pointer-events:auto}
+/* Reserve the equipped action and exchange row on laptop-size displays. */
+@media(min-width:960px) and (min-height:600px){
+  #panel [data-page=items]{--armGap:clamp(8px,1.28vh,15px)}
+  #panel #armoryGrid button{height:clamp(57px,9vh,104px)}
+  #details,#collection{padding:clamp(8px,1.22vh,17px)}
+  #matGrid{margin:clamp(4px,.73vh,10px) 0;gap:clamp(4px,.73vh,8px)}
+  #panel #matGrid button{min-height:3.95em;padding:.28em 0;gap:2px;line-height:1.15}
+  #matGrid button canvas{height:clamp(24px,4.08vh,49px)}
+  #panel #rankInfo{margin:.48em .2em 0}
+  #panel .itemTitle{padding:2px 0}
+  #details .itemHero{min-height:clamp(96px,14.85vh,173px)}
+  #details .itemArt canvas{width:min(94%,15.8vh)}
+  #panel #trait{padding:.42em .65em}
+  #panel #itemInfo{margin:.41em 0 .68em}
+  #spellRule{padding:.4em .36em}
+}
+@media(min-width:960px) and (min-height:600px) and (max-height:795px){
+  #panel [data-page=items]{font-size:clamp(12px,1.8vh,14px)}
+  #panel #wear{min-height:2.7em}
+  #panel .itemTitle h2{font-size:clamp(16px,2.58vh,20px)}
+  #panel #inspectGear{padding:.36em .92em}
+  #panel #techniques{margin:.25em 0}
+  #panel #itemInfo{margin:.31em 0 .52em}
+  #panel #trait{padding:.33em .65em;margin-bottom:.28em}
+}
+#menuFoot{position:relative}
+#panel.more #menuFoot:before{content:'';position:absolute;pointer-events:none;width:12px;height:12px;border-right:3px solid #93fffa;border-bottom:3px solid #93fffa;top:-8px;left:50%;transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 3px #001328;animation:moreBelow 1.4s ease-in-out infinite}
+@keyframes moreBelow{50%{transform:translate(-50%,3px) rotate(45deg)}}
+@media(prefers-reduced-motion:reduce){#panel.more #menuFoot:before{animation:none}}
+
+@media(min-width:960px) and (min-height:600px){
+  #panel [data-page=items]:not([hidden]){display:flex;flex-direction:column}
+  #forge{flex:1 0 auto}
+  #armoryGrid,#rankInfo{flex:none}
+}

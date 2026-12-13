@@ -1,0 +1,66 @@
+.touch{display:none}
+.mobile.playing .touch{display:block}
+.mobile .shortcuts{display:none}
+.touch>*{position:absolute;pointer-events:auto;touch-action:none}
+.touch button{width:52px;height:52px;border-radius:50%;touch-action:none}
+.touch button.on,.touch button:active{border-color:var(--mint);color:var(--mint)}
+.touchActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;right:var(--pad);bottom:calc(var(--baseline) + 105px)}
+#blocksMobile{right:var(--pad);top:calc(var(--pad) + 54px);width:42px;height:42px}
+#stick{width:116px;height:116px;border-radius:50%;background:#07192259;border:1px solid #ffffff66;bottom:calc(var(--baseline) + 103px);left:var(--pad);display:grid;place-items:center}
+#stick div{width:44px;height:44px;border-radius:50%;background:#f2ffff75;border:1px solid #fff9}
+@media(max-width:1040px){
+  .shortcuts{flex-direction:column;align-items:flex-start;gap:8px}
+  .shortcuts button{font-size:12px}
+  .brand{gap:13px}
+  .mark strong{font-size:21px}
+  .mark svg{width:35px}
+  .mark{gap:9px}
+  #clock{font-size:13px}
+  #coords{font-size:11px}
+  .loc b{font-size:14px}
+}
+@media(max-width:900px){
+  .loc{top:calc(var(--pad) + 50px);bottom:auto}
+  .loc>div:first-child{display:none}
+  #coords{margin-top:0}
+  #perf{top:calc(var(--pad) + 75px)}
+  #compass{width:220px}
+}
+@media(max-width:800px){
+  #compass,.shortcuts{display:none}
+  :root{--slot:min(10.6vw,53px);--pad:16px}
+  #bar{gap:4px;border-radius:14px;padding:5px}
+  #bar button{border-radius:9px}
+  #bar .digit{font-size:9px;top:1px;left:4px}
+  #bar canvas{margin-top:11%}
+  .tools{gap:7px}
+  .tools button{width:39px;height:39px;border-radius:11px}
+}
+@media(max-width:520px){
+  .mark strong{font-size:17px}
+  .mark{gap:6px}
+  .mark svg{width:26px;height:26px}
+  #clock{font-size:11px;gap:4px}
+  #clock svg{width:18px}
+  .separator{display:none}
+  .tools button{width:33px;height:33px}
+  .tools svg{width:18px;height:18px}
+  #bar{gap:3px}
+  .loc{top:calc(var(--pad) + 43px)}
+  .prompt{top:61%}
+  #toast{top:68%}
+  #start{padding:11px 16px;font-size:13px}
+}
+@media(max-height:540px){
+  :root{--pad:12px;--slot:min(9vw,45px)}
+  #selected{display:none}
+  #stick,.touchActions{bottom:calc(var(--baseline) + 65px)}
+  #stick{width:98px;height:98px}
+  .touch button{width:44px;height:44px}
+  .prompt{top:67%}
+  #start{padding:10px 16px;font-size:13px}
+  #toast{top:39%}
+  #compass{display:none}
+  .shortcuts{display:none}
+}
+@media(max-width:360px){#fullscreen{display:none}.brand{gap:8px}}

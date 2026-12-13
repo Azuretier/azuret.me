@@ -1,0 +1,4 @@
+interface:
+  display_name: "AERIS | Interface"
+  short_description: "AERISのタイトル・HUD・装備画面を端末別に調整して検証する"
+  default_prompt: "$aeris-interface を使い、AERISのゲーム画面と操作を仕上げ、PC・タッチ・ゲームパッドで確認してください。"
