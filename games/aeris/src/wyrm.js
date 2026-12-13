@@ -333,13 +333,13 @@ export class Wyrm{
     scene.add(this.root)
     this.update(0,0,0,0,0,0,0,1,0)
   }
-  update(x,y,z,yaw,t,charge,hurt,phase,death,down=0,floor=-Infinity){
+  update(x,y,z,yaw,t,charge,hurt,phase,death,down=0,floor=-Infinity,press=0,steady=false){
     const {root,pose,u,rot,end,offset}=this
     root.position.set(x,y,z)
     root.rotation.y=yaw
     root.updateMatrix()
     u.fury.value=phase===2?1:0
-    u.charge.value=charge
+    u.charge.value=steady?charge*.55:charge
     u.hurt.value=hurt
     u.death.value=death
     u.beat.value=.5+.5*Math.cos(t*(phase===2?9:5))
@@ -362,8 +362,8 @@ export class Wyrm{
       const fold=.445*Math.sin(flap-.96)+.12*charge
       const landing=sweep*(1-low)+(.17+.135*Math.sin(flap))*low
       const wrist=fold*(1-low)+(.21+.16*Math.sin(flap-.96))*low
-      const a=s*(landing*(1-stagger)+(.115+.04*Math.sin(flap))*stagger)
-      const b=s*(wrist*(1-tip)+(1.29+.065*Math.sin(flap-.96))*tip)
+      const a=s*(press*.68+landing*(1-stagger)+(.115+.04*Math.sin(flap))*stagger)
+      const b=s*(press*.32+wrist*(1-tip)+(1.29+.065*Math.sin(flap-.96))*tip)
       // Pivot around the shoulder, then flex the outer wing at the wrist.
       pose[inner].makeRotationZ(a).setPosition(s,.48,0).multiply(offset.makeTranslation(-s,-.48,0))
       pose[inner+1].makeRotationAxis(hinge,b).setPosition(s*4.47,2.75,-1.32)

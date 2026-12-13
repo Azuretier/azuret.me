@@ -1,3 +1,4 @@
+import {inPress,dodgeTime} from './wingpress.js'
 import {spells} from './spells.js'
 import {spellIcon} from './icons.js'
 import {Vector3} from 'three'
@@ -32,6 +33,24 @@ export function enemyFocus(enc,p){
     if(d<best){nearest=s;best=d}
   }
   return nearest
+}
+export function dragonHint(enc,p,armed,mobile,pad){
+  const {press,hero,dragon}=enc
+  const danger=press?.left>0&&inPress(press,p)
+  const urgent=danger&&press.left<=dodgeTime&&!hero.dodgeCD
+  const attack=pad?'RT':mobile?'タップ':'左クリック'
+  const dodge=pad?'B':mobile?'回避':'Shift'
+  const hint=$('#bossCue')
+  hint.classList.toggle('counter',!!hero.perfect||!!dragon.down)
+  hint.classList.toggle('danger',!hero.perfect&&(danger||enc.zones.length>0))
+  const time=t=>(Math.ceil(t*10)/10).toFixed(1)+'秒'
+  put(hint,hero.perfect?'◆ '+attack+'で反撃 '+time(hero.perfect):
+    dragon.down?'BREAK　追撃 '+time(dragon.down):
+    urgent?'今！ '+dodge+(mobile?'':' で回避'):
+    danger?'双翼十字　帯の外へ':press?.left>0?'双翼十字　安全圏':
+    press?'着地　体勢を崩そう':enc.zones.length?'落星　赤い輪の外へ':
+    enc.shots.length?'火球　横に移動':!armed?'武器を装備しよう':
+    pad?'胸の光を狙う　RB でスペル':mobile?'胸の光を狙って武器紋をタップ':'胸の光を狙う　右クリックでスペル')
 }
 export function enemyHint(enc,p,s,mobile,pad){
   const danger=s.max&&s.wind>0&&insideMark(s,p)

@@ -14,6 +14,7 @@ import {Peer,validPose} from './src/peer.js'
 import {windup,insideMark} from './src/patterns.js'
 import {tension,flex} from './src/grip.js'
 import {finales} from './src/hero.js'
+import {inPress,windTime,dodgeTime,recovery} from './src/wingpress.js'
 import {Wyrm} from './src/wyrm.js'
 import {beginTrial,finishTrial,trialOpen,clock} from './src/trials.js'
 
@@ -390,4 +391,110 @@ test('Optional repeat trials unlock in order, replicate encounter clocks, and ke
   assert.ok(beginTrial(back.r,2))
   assert.equal(back.r.kit.timer,0)
   assert.equal(back.r.kit.tier,2)
+})
+
+test('Twin wings cover both finite diagonals, leaving the cardinal gaps and high ground clear',()=>{
+  const mark={x:0,y:10,z:0}
+  const hits=(u,v,y=10)=>inPress(mark,{x:(u+v)/Math.SQRT2,y,z:(u-v)/Math.SQRT2})
+  for(const sign of [-1,1]){
+    assert.ok(hits(sign*8,0)&&hits(0,sign*8))
+    assert.ok(!hits(sign*8.001,0)&&!hits(0,sign*8.001))
+    assert.ok(hits(4,sign*1.35))
+    assert.ok(!hits(4,sign*1.351))
+  }
+  assert.ok(!hits(3,3)&&!hits(0,0,13.21))
+  assert.ok(hits(0,0,13.19))
+})
+
+function pressScene(t){
+  const s=scene(t,{adventure:true,rift:true})
+  s.tick(3)
+  s.e.turn=2;s.e.cycle=windTime
+  s.tick()
+  assert.ok(s.e.press)
+  return s
+}
+test('Crossing the impact frame hits once at the intersection and recovery ends before the next attack',t=>{
+  const {e,p,r}=pressScene(t)
+  e.press.left=.01
+  e.update(p,.08)
+  assert.equal(r.hp,79)
+  e.update(p,.08)
+  assert.equal(r.hp,79)
+  e.deal(e.dragon,e.center,1,5,false)
+  assert.equal(e.dragon.stagger,10)
+  e.update(p,recovery)
+  assert.equal(e.press,null)
+  assert.equal(e.turn,3)
+})
+test('Wing lock survives snapshots, cancels on break, and never damages replica players',t=>{
+  const {e,p,r}=pressScene(t)
+  const guest=pressScene(t)
+  guest.e.replica=true
+  p.x+=4
+  e.press.left=.04
+  e.update(p,.01)
+  assert.equal(e.imminent(p),false)
+  syncArena(guest.e,arena(e))
+  assert.equal(guest.e.press.left,.03)
+  guest.e.update(guest.p,.1)
+  assert.equal(guest.r.hp,100)
+  e.deal(e.dragon,e.center,1,e.endurance,false)
+  syncArena(guest.e,arena(e))
+  assert.equal(guest.e.press,null)
+  assert.equal(e.press,null)
+  p.x-=4
+  e.update(p,.1)
+  assert.equal(r.hp,100)
+})
+test('Final quarter second of twin wings grants a perfect dodge and a reachable counter',t=>{
+  const {e,p,r,tick}=pressScene(t)
+  tick(70)
+  e.press.left=dodgeTime+.001
+  assert.equal(e.imminent(p),false)
+  e.press.left=dodgeTime
+  assert.ok(e.hero.act(p,'dodge'))
+  assert.ok(e.hero.perfect>1)
+  tick(17)
+  assert.equal(r.hp,100)
+  e.attack(p)
+  assert.equal(p.motion.type,'counter')
+  tick(22)
+  assert.ok(e.hp<e.maximum)
+})
+
+test('Host resolves the locked cross separately for four players, including a remote dodge',t=>{
+  const {e,r,p,view}=pressScene(t)
+  for(let i=0;i<3;i++){
+    const guest=Object.assign(Object.create(Peer.prototype),{
+      view,enc:e,dest:new V(),visual:{},sessions:[],remote:true,keys:new Set()
+    })
+    guest.init(r,true)
+    e.visitors.push(guest)
+  }
+  const [safe,dodging,hit]=e.visitors
+  safe.x+=4
+  hit.x+=3;hit.z-=3
+  e.press.left=.09
+  assert.ok(dodging.hero.dodge(dodging))
+  e.update(p,.1)
+  assert.deepEqual([r.hp,...e.visitors.map(a=>a.hero.run.hp)],[79,100,100,79])
+  assert.ok(dodging.hero.perfect>0)
+  assert.equal(e.hero.perfect,0)
+})
+
+test('Fastest trial still clears the falling stars before the full wing warning',t=>{
+  const {e,p,r}=scene(t,{adventure:true,rift:true})
+  e.hp=e.dragon.life=e.maximum/2
+  e.turn=1;e.cycle=.01
+  r.kit.tier=3
+  e.update(p,.02)
+  assert.equal(e.zones.length,5)
+  for(let i=0;i<80&&!e.press;i++)e.update(p,.05)
+  assert.equal(e.zones.length,0)
+  assert.ok(e.press.left>=windTime-.05)
+  e.draw(e.clock)
+  assert.ok(e.fx.count>0&&e.fx.count<e.fx.instanceMatrix.count)
+  e.strike({target:e.center,weak:true},e.maximum)
+  assert.equal(e.press,null)
 })

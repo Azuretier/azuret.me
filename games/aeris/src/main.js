@@ -17,7 +17,7 @@ import {advanceSip} from './vials.js'
 import {tonics} from './elixirs.js'
 import {FrontEnd,ask} from './screens.js'
 import {Fitting} from './fitting.js'
-import {combatHud,enemyFocus,enemyHint} from './tactics.js'
+import {combatHud,enemyFocus,enemyHint,dragonHint} from './tactics.js'
 import {Party} from './party.js'
 import {questName,questNotes} from './expedition.js'
 
@@ -487,14 +487,12 @@ function boot(){
     let text=''
     if(battle){
       show($('#enemyName'),'星竜 アステル')
-      if($('#combatHint').hidden)$('#combatHint').hidden=false
+      if(!$('#combatHint').hidden)$('#combatHint').hidden=true
       meter('#bossLife',encounter.hp/encounter.maximum)
       meter('#breakBar',encounter.dragon.down?encounter.dragon.down/3.25:encounter.dragon.stagger/encounter.endurance)
       show($('#bossHP'),encounter.hp+' / '+encounter.maximum)
-      show($('#phase'),encounter.phase===1?'I':'II')
-      const alert=encounter.zones.length>0
-      $('#combatHint').classList.toggle('danger',alert)
-      show($('#combatHint'),encounter.dragon.down?'BREAK　追撃のチャンス':alert?'落星　赤い輪の外へ':encounter.shots.length?'火球　横に移動':!cfg.armed?'武器を装備しよう':controller.mode?'胸の光を狙う　RB でスペル':mobile?'胸の光を狙って武器紋をタップ':'胸の光を狙う　右クリックでスペル')
+      show($('#phase'),encounter.phase===1?'第1形態':'第2形態')
+      dragonHint(encounter,player,cfg.armed,mobile,controller.mode)
     }else if(focus){
       const max=focus.max||32
       show($('#enemyName'),focus.name||'灯霊')

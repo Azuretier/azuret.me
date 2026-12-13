@@ -1,3 +1,4 @@
+import {windTime,recovery} from './wingpress.js'
 import {Journey} from './journey.js'
 import {q,xyz,num,int,point,validVec} from './peer.js'
 import {SIZE,HEIGHT} from './world.js'
@@ -60,6 +61,7 @@ export function arena(e){
     n:e.area.nodes.map(n=>q(n.wait)),
     s:e.spirits.list.map(s=>[xyz(s.pos),s.life,q(s.hit),q(s.yaw),q(s.wind),q(s.dive),q(s.anger),!!s.hidden]),
     d:e.save.rift?[e.hp,xyz(e.center),q(e.yaw),q(e.clock),q(e.charge),q(e.hit),q(e.death),q(e.dragon.down),q(e.dragon.stagger)]:null,
+    press:e.press?[q(e.press.x),q(e.press.y),q(e.press.z),q(e.press.left)]:null,
     b:e.shots.map(s=>[xyz(s.pos),xyz(s.velocity),q(s.life)]),
     z:e.zones.map(s=>[q(s.x),q(s.y),q(s.z),q(s.r),q(s.life)])
   }
@@ -92,6 +94,9 @@ export function syncArena(e,data){
     e.hp=e.dragon.life=num(hp,0,e.maximum);e.center.fromArray(pos);e.yaw=num(yaw,-8,8)
     e.clock=num(clock,0,1e8);e.charge=num(charge,0,1);e.hit=num(hit,0,1)
     e.death=num(death,0,1);e.dragon.down=num(down,0,4);e.dragon.stagger=num(stagger,0,e.endurance)
+    const m=data.press
+    e.press=Array.isArray(m)&&m.length===4&&m.every(Number.isFinite)&&e.hp&&!e.dragon.down?
+      {x:num(m[0],-108,108),y:num(m[1],0,64),z:num(m[2],-108,108),left:num(m[3],-recovery,windTime)}:null
     e.pose()
   }
   e.shots=b.filter(([v,d])=>validVec(v)&&validVec(d)).map(([v,d,t])=>({pos:point(v),velocity:point(d),life:num(t,0,6)}))

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {windTime,recovery,dodgeTime,inPress,pressPose,drawPress} from './wingpress.js'
 import {Wyrm} from './wyrm.js'
 import {Gate} from './gate.js'
 import {cameraPose} from './camera.js'
@@ -13,6 +14,7 @@ import {multiplier,tickTrial} from './trials.js'
 const V=T.Vector3
 const clamp=n=>Math.min(1,Math.max(0,n))
 export const MAX_HP=240
+const starTime=1.55
 const color=new T.Color(),obj=new T.Object3D(),axis=new V(0,1,0)
 const temp=new V(),origin=new V(),direction=new V(),delta=new V()
 const material=()=>new T.MeshBasicMaterial({toneMapped:false})
@@ -78,6 +80,7 @@ export class Encounter {
     this.dragon.down=this.dragon.stagger=0
     this.death=this.hp?0:1
     this.clock=this.hit=this.turn=this.charge=0
+    this.press=null
     this.cycle=4.6
     if(!journey.rift)return
     this.wyrm??=new Wyrm(this.root)
@@ -89,7 +92,7 @@ export class Encounter {
   pose(){
     this.wyrm.root.visible=this.death<1
     if(this.death<1)this.wyrm.update(this.center.x,this.center.y+this.death*3,this.center.z,this.yaw,
-      this.clock,this.charge,this.hit*(this.view.steady?.23:1),this.phase,this.death,this.dragon.down,10)
+      this.clock,this.charge,this.hit*(this.view.steady?.23:1),this.phase,this.death,this.dragon.down,10,this.press?pressPose(this.press.left):0,this.view.steady)
   }
   label(target,text,type){
     if(this.labels.length>=8)this.labels.shift()
@@ -124,7 +127,8 @@ export class Encounter {
   }
   imminent(p){
     origin.set(p.x,p.y+1,p.z)
-    return this.zones.some(z=>z.life<.25&&Math.hypot(p.x-z.x,p.z-z.z)<z.r+.65&&Math.abs(p.y-z.y)<3.5)
+    return this.press?.left>0&&this.press.left<=dodgeTime&&inPress(this.press,p)
+      ||this.zones.some(z=>z.life<.25&&Math.hypot(p.x-z.x,p.z-z.z)<z.r+.65&&Math.abs(p.y-z.y)<3.5)
       ||this.shots.some(s=>s.pos.distanceTo(origin)<3.8&&delta.subVectors(origin,s.pos).dot(s.velocity)>0)
       ||this.area.list.some(s=>s.wind>0&&s.wind<.25&&insideMark(s,p,.4))
       ||this.spirits.list.some(s=>s.life&&(s.dive>0||s.wind>0&&s.wind<.21)&&s.pos.distanceTo(origin)<4.5)
@@ -163,11 +167,11 @@ export class Encounter {
     if(foe===this.dragon){
       this.strike({target:pos,weak},dmg)
       if(!foe.down&&this.hp){
-        foe.stagger+=poise
+        foe.stagger+=poise*(this.press?.left<=0?2:1)
         if(foe.stagger>=this.endurance){
           foe.stagger=0;foe.down=3.25
           this.shots.length=this.zones.length=0
-          this.cycle=3.1;this.charge=0
+          this.cycle=3.1;this.charge=0;this.press=null
           this.label(pos,'BREAK','guard');this.sound.effect('parry')
         }
       }
@@ -224,6 +228,7 @@ export class Encounter {
     this.dragon.life=this.hp=Math.max(0,this.hp-dmg)
     if(!this.hp){
       this.shots.length=this.zones.length=0
+      this.press=null;this.charge=0
       save.won=true
       if(save.adventure&&save.quest<4)save.quest=4
       save.kit.coin=Math.min(9999,save.kit.coin+140)
@@ -235,6 +240,30 @@ export class Encounter {
     }else if(before!==this.phase){
       this.notify('第 2 形態　赤い予兆の外へ移動')
       this.sound.effect('roar')
+    }
+  }
+  wingPress(p,dt){
+    if(!this.press){
+      let y=Math.floor(p.y+.07)
+      while(y>1&&!blocked(p.world,p.x,y-1,p.z))y--
+      this.press={x:p.x,y,z:p.z,left:windTime}
+      this.sound.effect('warn')
+    }
+    const m=this.press,previous=m.left
+    m.left-=dt
+    const lift=pressPose(m.left)
+    this.charge=clamp(1-m.left/windTime)*clamp(1+m.left/.28)
+    temp.set(m.x,Math.max(11.9,m.y+2.45+1.9*lift),m.z-4-4*Math.max(0,lift))
+    this.center.lerp(temp,1-Math.exp(-dt*(m.left<dodgeTime?18:5)))
+    this.yaw=Math.atan2(this.center.x-m.x,this.center.z-m.z)
+    if(previous>0&&m.left<=0){
+      for(const a of this.members)if(inPress(m,a))this.injure(a,21,'双翼十字に当たった')
+      this.sound.effect('roar')
+    }
+    if(m.left<=-recovery){
+      this.press=null
+      this.turn++
+      this.cycle=2.4
     }
   }
   volley(p){
@@ -252,7 +281,7 @@ export class Encounter {
       const x=p.x+(i?Math.sin(a)*5:0),z=p.z+(i?Math.cos(a)*5:0)
       let y=Math.min(63,Math.floor(p.y+1))
       while(y>0&&!blocked(p.world,x,y,z))y--
-      this.zones.push({x,y:y+1.035,z,life:1.55,r:i?2.1:2.85})
+      this.zones.push({x,y:y+1.035,z,life:starTime,r:i?2.1:2.85})
     }
     this.sound.effect('warn')
   }
@@ -291,21 +320,31 @@ export class Encounter {
       this.yaw=Math.atan2(this.center.x-p.x,this.center.z-p.z)
       this.pose();return
     }
-    const body=this.center
-    const diving=this.turn>0&&this.turn%2&&this.cycle>1.2
-    temp.set(.5+Math.sin(a)*10*clamp(t/3),16+1.6*Math.sin(t*1.1)+1.1*Math.sin(2*a),.5-5.5*Math.cos(a*.88))
-    if(diving)temp.set(p.x-3.6*Math.sin(p.yaw),Math.max(11.78,p.y+1.82),p.z-3.6*Math.cos(p.yaw))
-    body.lerp(temp,1-Math.exp(-dt*(diving?2.75:3.9)))
-    this.yaw=Math.atan2(body.x-p.x,body.z-p.z)
-    if(Math.hypot(p.x-.5,p.z-.5)<40){
-      this.cycle-=dt
-      this.charge=clamp(1-this.cycle/1.45)
-      if(this.cycle<=0){
-        if(this.turn++%2)this.mark(p)
-        else this.volley(p)
-        this.cycle=(this.phase===1?3.9:2.85)-.21*this.save.tier
-      }
-    }else this.charge=0
+    const near=Math.hypot(p.x-.5,p.z-.5)<40
+    // Volley → falling stars → twin wings. Once locked, finish even if
+    // the closest player changes or leaves the arena.
+    const move=this.turn%3
+    if(!this.press&&near)this.cycle-=dt
+    if(this.press||(near&&move===2&&this.cycle<=windTime)){
+      this.wingPress(p,this.press?dt:windTime-this.cycle)
+    }else{
+      const body=this.center
+      const diving=move===1&&this.cycle>1.2
+      temp.set(.5+Math.sin(a)*10*clamp(t/3),16+1.6*Math.sin(t*1.1)+1.1*Math.sin(2*a),.5-5.5*Math.cos(a*.88))
+      if(diving)temp.set(p.x-3.6*Math.sin(p.yaw),Math.max(11.78,p.y+1.82),p.z-3.6*Math.cos(p.yaw))
+      body.lerp(temp,1-Math.exp(-dt*(diving?2.75:3.9)))
+      this.yaw=Math.atan2(body.x-p.x,body.z-p.z)
+      if(near){
+        this.charge=clamp(1-this.cycle/windTime)
+        if(this.cycle<=0){
+          this.turn++
+          if(move===1)this.mark(p)
+          else this.volley(p)
+          this.cycle=(this.phase===1?3.9:2.85)-.21*this.save.tier
+          if(move===1)this.cycle=Math.max(this.cycle,starTime+windTime+.2)
+        }
+      }else this.charge=0
+    }
     this.pose()
     for(let i=this.shots.length-1;i>=0;i--){
       const {pos,velocity}=this.shots[i]
@@ -352,13 +391,17 @@ export class Encounter {
     for(const {x,y,z,r,life} of this.zones){
       obj.rotation.set(-Math.PI/2,0,0);obj.position.set(x,y,z)
       obj.scale.setScalar(r);add(rings,0xff392a)
-      obj.scale.setScalar(r*life/1.55);add(rings,0xffec67)
+      obj.scale.setScalar(r*life/starTime);add(rings,0xffec67)
       for(let i=0;i<12;i++){
         const a=i*Math.PI/6+t
         orb(x+Math.sin(a)*r,y+.24+.21*Math.sin(i+t*6),z+Math.cos(a)*r,.21,0xff7238)
       }
       orb(x,y+life*life*8,z,1.2,0xff6935)
     }
+    if(this.press)drawPress(this.press,(x,y,z,yaw,w,h,l,c)=>{
+      obj.position.set(x,y,z);obj.rotation.set(0,yaw,0);obj.scale.set(w,h,l)
+      add(fx,c)
+    },this.view.steady)
     this.view.beam=this.beams[0]
     if(this.view.beam){
       const {end,life,weak}=this.view.beam
