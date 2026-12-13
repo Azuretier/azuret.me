@@ -44,6 +44,10 @@ try{
   const game=page.frameLocator('iframe')
   await game.locator('#loading').waitFor({state:'hidden'})
   await game.locator('#start').waitFor()
+  await page.keyboard.press('ArrowDown')
+  await game.locator('#expedition.cursor').waitFor()
+  await page.keyboard.press('ArrowUp')
+  await game.locator('#start.cursor').waitFor()
   await page.waitForTimeout(450)
   await page.screenshot({path:hosted?'published.jpg':'integrated.jpg',quality:90})
   assert.deepEqual(await page.locator('iframe').boundingBox(),{x:0,y:0,width:1440,height:900})
@@ -51,7 +55,9 @@ try{
   await game.locator('.keyGrid').waitFor()
   await game.locator('[data-tab=settings]').click()
   const [download]=await Promise.all([page.waitForEvent('download'),game.locator('#saveOffline').click()])
-  assert.equal(download.suggestedFilename(),'AERIS.html')
+  // Vercel supplies an inline lowercase filename. Local Next.js leaves the
+  // download attribute in control. Both must deliver the exact built bytes.
+  assert.match(download.suggestedFilename(),/^(?:aeris|AERIS)\.html$/)
   assert.equal(hash(readFileSync(await download.path())),expected)
   await game.locator('#close').click()
   await game.locator('#start').click()

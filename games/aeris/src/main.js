@@ -945,6 +945,11 @@ function boot(){
   hud()
   screen.render(player,0,time)
   $('#loading').hidden=true
+  // The host page otherwise retains keyboard input until a mouse click.
+  const host=window.frameElement?.ownerDocument
+  if(host&&host.activeElement===host.body&&screen.active&&document.activeElement===body){
+    $('#titleScreen').focus({preventScroll:true})
+  }
   requestAnimationFrame(tick)
 }
 
