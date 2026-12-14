@@ -113,6 +113,7 @@ export interface Translations {
     tidalGlassDescription: string
     aerisDescription: string
     seaDescription: string
+    echoesDescription: string
     openButton: string
   }
 
@@ -214,6 +215,7 @@ const en: Translations = {
     tidalGlassDescription: 'Blue and pink light spirals around a glass sphere. Tap to send a ripple through it.',
     aerisDescription: 'Build by the bay or take on the ruins with six classes and up to four players.',
     seaDescription: 'Dive into the space of a single breath. Each light you choose adds a note to your melody.',
+    echoesDescription: 'Fly between six floating islands in a 3D action RPG prototype. Explore the TypeScript and Three.js source on GitHub.',
     openButton: 'Open',
   },
   widget: {
@@ -313,6 +315,7 @@ const ja: Translations = {
     tidalGlassDescription: 'ガラスの球をめぐる青とピンクの光。画面に触れると、光の糸に波紋が広がります。',
     aerisDescription: '6職で星環の遺跡に挑み、入り江に街を築く。最大4人で遊べるボクセルアクションRPG。',
     seaDescription: '母の息継ぎ、〇・八秒に広がる百層の海。光を選んで潜るたび、あなたの旋律に一音が加わります。',
+    echoesDescription: '六つの浮島を飛び巡る3DアクションRPG。個人開発の参考に、TypeScriptとThree.jsで作った試作版のソースを公開しています。',
     openButton: '開く',
   },
   widget: {
@@ -412,6 +415,7 @@ const th: Translations = {
     tidalGlassDescription: 'แสงสีฟ้าและสีชมพูหมุนวนรอบลูกแก้ว แตะหน้าจอเพื่อสร้างระลอกคลื่นบนเส้นแสง',
     aerisDescription: 'เลือกเล่นได้ 6 อาชีพ สร้างเมืองริมอ่าวและสำรวจซากโบราณสถานร่วมกันสูงสุด 4 คน',
     seaDescription: 'ดำดิ่งสู่ทะเลร้อยชั้นในชั่วลมหายใจเดียว ทุกดวงแสงที่เลือกจะเพิ่มโน้ตหนึ่งตัวให้ทำนองของคุณ',
+    echoesDescription: 'บินสำรวจเกาะลอยฟ้าทั้งหกในเกมแอ็กชัน RPG สามมิติต้นแบบ พร้อมซอร์สโค้ด TypeScript และ Three.js บน GitHub',
     openButton: 'เปิด',
   },
   widget: {
@@ -511,6 +515,7 @@ const es: Translations = {
     tidalGlassDescription: 'Hilos de luz azul y rosa giran en torno a una esfera de cristal. Toca la pantalla para crear ondas.',
     aerisDescription: 'Elige entre seis clases, construye junto a la bahía y explora las ruinas con hasta cuatro jugadores.',
     seaDescription: 'Sumérgete en un mar de cien capas que cabe en un suspiro. Cada luz que elijas añade una nota a tu melodía.',
+    echoesDescription: 'Vuela entre seis islas flotantes en este prototipo de RPG de acción en 3D. Consulta el código de TypeScript y Three.js en GitHub.',
     openButton: 'Abrir',
   },
   widget: {

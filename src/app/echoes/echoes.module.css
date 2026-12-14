@@ -1,0 +1,126 @@
+.page {
+  --night: #081625;
+  --gold: #efd39a;
+  --line: #b1cfe138;
+  --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+  color: #f9f6e9;
+  background: var(--night);
+  font-size: 15px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.page a { text-decoration: none; transition: color .2s, background-color .2s; }
+.page a:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+.page a:hover { color: var(--gold); }
+.hero { position: relative; isolation: isolate; display: grid; min-height: clamp(650px, 83svh, 900px); }
+.scene { position: absolute; inset: 0 0 0 22%; z-index: -1; }
+.scene img { object-fit: cover; object-position: 35% 50%; }
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--night), #081625db 9%, #08162566 30%, transparent 54%),
+    linear-gradient(180deg, #031022ae, transparent 26%, transparent 62%, var(--night));
+}
+.nav, .content { width: min(88%, 1200px); margin-inline: auto; }
+.nav {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 78px;
+  gap: 2.4em;
+  border-bottom: 1px solid #fff3cc40;
+  color: white;
+  font-size: 14px;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 6px #031528;
+}
+.brand { margin-right: auto; font: 600 17px/1.5 Inter, sans-serif; letter-spacing: -.025em; }
+.brand span { padding-right: .4em; font-weight: 400; }
+.intro {
+  width: min(43%, 510px);
+  text-align: center;
+  align-self: center;
+  margin: 112px 0 62px max(5%, calc(50% - 615px));
+}
+.intro h1 img { width: 94%; height: auto; margin: auto; filter: drop-shadow(0 4px 16px #051323); }
+.intro h1 span {
+  display: block;
+  text-transform: uppercase;
+  font: 400 clamp(11px, 1.1vw, 15px)/1.6 Georgia, serif;
+  letter-spacing: .32em;
+  padding-left: .32em;
+  color: var(--gold);
+}
+.story {
+  margin: 2.1em 0;
+  font: 500 clamp(16px, 1.3vw, 19px)/2.1 var(--serif);
+  letter-spacing: .09em;
+  text-shadow: 0 1px 8px #020f1f;
+}
+.actions, .links, .links a, .actions a, .readme, .examples span { display: flex; align-items: center; gap: 10px; }
+.actions { justify-content: center; flex-wrap: wrap; gap: 14px; }
+.actions a {
+  height: 52px;
+  justify-content: center;
+  padding-inline: 22px;
+  border: 1px solid #ecd098a6;
+  border-radius: 4px;
+  background: #071728a6;
+  font-size: 14px;
+  font-weight: 500;
+}
+.actions .play { background: var(--gold); border-color: var(--gold); color: #0b1b2c; font-size: 16px; font-weight: 700; }
+.actions .play:hover { color: #081423; background: #ffedbf; }
+.specs { margin-top: 19px; color: #c1d3e1; font-size: 12px; }
+.source, .controls { padding-block: clamp(45px, 5vw, 76px); border-bottom: 1px solid var(--line); }
+.heading { display: flex; align-items: center; gap: 16px; margin-bottom: 19px; }
+.heading span { margin-left: auto; font-family: monospace; font-size: 14px; letter-spacing: .04em; color: var(--gold); }
+.page h2, .page h3 { font-family: var(--serif); font-weight: 600; letter-spacing: .08em; line-height: 1.5; }
+.page h2 { font-size: clamp(26px, 2.4vw, 36px); }
+.page h3 { font-size: clamp(19px, 1.5vw, 23px); margin-block: 22px 11px; }
+.content p { color: #bfd0de; }
+.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3%; margin: 40px 0; }
+.examples a { display: flex; flex-direction: column; }
+.examples img { width: 100%; height: auto; border: 1px solid var(--line); }
+.examples a:hover img { border-color: var(--gold); }
+.examples p { margin-bottom: 16px; font-size: 14px; }
+.examples span { margin-top: auto; font-size: 14px; color: var(--gold); }
+.readme { width: fit-content; margin-inline: auto; border-bottom: 1px solid var(--gold); padding-block: 4px; }
+.controls { display: grid; grid-template-columns: 1fr 3fr; gap: 32px; }
+.controls dl { display: grid; grid-template-columns: auto 1fr; margin-block: 26px; gap: 10px 32px; }
+.controls dt { color: var(--gold); }
+.links { flex-wrap: wrap; gap: 12px 28px; font-size: 14px; }
+.page footer { padding-block: 30px; color: #b2c2d2; font-size: 13px; }
+.page footer a:first-child { margin-right: auto; }
+@media (max-width: 1050px) {
+  .intro { width: 49%; margin-left: 2.5%; }
+  .actions a { font-size: 13px; padding-inline: 13px; }
+  .scene { left: 25%; }
+  .scene::after { background: linear-gradient(90deg, var(--night), #081625ca 20%, transparent 50%), linear-gradient(#031022b0, transparent 30%, transparent 62%, var(--night)); }
+}
+@media (max-width: 760px) {
+  .hero { min-height: auto; }
+  .nav { height: 58px; gap: 18px; font-size: 12px; }
+  .brand { font-size: 15px; }
+  .scene { inset: 0 0 auto; height: clamp(310px, 73vw, 460px); }
+  .scene img { object-position: 42% 50%; }
+  .scene::after { background: linear-gradient(180deg, #031022c9, transparent 34%, transparent 55%, var(--night)); }
+  .intro { width: min(91%, 460px); margin: clamp(212px, 51vw, 332px) auto 32px; }
+  .intro h1 img { width: 89%; }
+  .story { margin-block: 24px; letter-spacing: .04em; font-size: clamp(14px, 3.8vw, 17px); }
+  .actions { gap: 12px; }
+  .actions a { width: 100%; font-size: 15px; }
+  .specs { font-size: 11px; margin-top: 14px; }
+  .source { border-top: 1px solid var(--line); }
+  .heading { flex-wrap: wrap; gap: 9px; }
+  .heading span { width: 100%; font-size: 13px; }
+  .examples, .controls { grid-template-columns: 1fr; gap: 32px; }
+  .examples { margin-block: 28px; }
+  .page h3 { margin-block: 16px 8px; }
+  .examples p { margin-bottom: 10px; }
+  .controls dl { gap: 15px; font-size: 14px; }
+  .links { gap: 14px; }
+}
