@@ -1,3 +1,4 @@
+import {material} from './blocks.js'
 import {Score} from './score.js'
 // A single noise buffer supplies the breeze, surf, footsteps and small impacts.
 const random = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -136,13 +137,15 @@ export class Sound {
       if(kind==='press')this._hit(.03,1260*v,0,.053,.08)
     }else if (kind === 'dig' || kind === 'place') {
       const dig = kind === 'dig';
-      const wood = id === 5 || id === 7;
-      const hard = id === 3 || id === 9 || id === 11 || id === 15;
+      const surface = material(id);
+      const wood = surface === 'wood';
+      const hard = surface === 'stone' || surface === 'metal';
       const freq = v * (wood ? 325 : hard ? 235 : 155);
       this._hit(0, freq, freq * (dig ? 0.41 : 0.67), 0.14, dig ? 0.11 : 0.16);
       this._hit(0, v * (hard ? 2700 : wood ? 1390 : 890), 0, dig ? 0.17 : 0.095, 0.37);
       if (wood) this._hit(0.006, freq * 1.63, freq * 1.42, 0.09, 0.052);
       if (hard) this._hit(0.01, 1400 * v, 1280 * v, 0.087, 0.037);
+      if (surface === 'metal') this._hit(0.005, 815 * v, 806 * v, 0.26, 0.06);
       if (id === 8) this._hit(0.01, 1175, 1174, 0.55, 0.068);
       if (dig) for (let i = 0; i < 4; i++) {
         this._hit(random(0.02, 0.14), random(520, 3100), 0, random(0.04, 0.12), 0.13, random(-0.4, 0.4));

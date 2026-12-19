@@ -4,7 +4,8 @@ import {Sound} from './sound.js'
 import {Renderer} from './renderer.js'
 import {makeTiles,icon,names,initialSlots} from './tiles.js'
 import {svg} from './icons.js'
-import {Journey,validSave} from './journey.js'
+import {Journey,validSave,SAVE_VERSION} from './journey.js'
+import {BLOCK_COUNT,validBlock,recipes} from './blocks.js'
 import {Controller} from './controller.js'
 import {ask,moveFocus,mark} from './screens.js'
 import {Party} from './party.js'
@@ -30,7 +31,7 @@ function boot(){
   try{
     const raw=localStorage.getItem(storageKey)
     previous=JSON.parse(raw||'{}')||{}
-    if(raw&&previous.version!==5)legacy=raw
+    if(raw&&previous.version!==SAVE_VERSION)legacy=raw
   }catch{saves=false}
   const cfg={
     camera:[1,2].includes(previous.camera)?previous.camera:0,
@@ -41,7 +42,7 @@ function boot(){
     sensitivity:typeof previous.sensitivity==='number'?Math.max(.2,Math.min(2.5,previous.sensitivity)):1,
     quality:['low','auto','high'].includes(previous.quality)?previous.quality:'auto',
     preset:[0,1,2].includes(previous.preset)?previous.preset:0,
-    slots:Array.isArray(previous.slots)&&previous.slots.length===8&&previous.slots.every(n=>Number.isInteger(n)&&n>=1&&n<=16)?previous.slots:[...initialSlots],
+    slots:Array.isArray(previous.slots)&&previous.slots.length===8&&previous.slots.every(validBlock)?previous.slots:[...initialSlots],
     selected:Number.isInteger(previous.selected)&&previous.selected>=0&&previous.selected<8?previous.selected:0
   }
   let savedGame=!!previous.version||Array.isArray(previous.edits)
@@ -63,7 +64,7 @@ function boot(){
     clearTimeout(saveTimer)
     if(!dirty||party?.guest)return
     try{
-      // Never destroy the last pre-sandbox save during the first conversion.
+      // Never destroy the last legacy save during the first conversion.
       if(legacy){
         const backup=storageKey+':legacy'
         if(!localStorage.getItem(backup))localStorage.setItem(backup,legacy)
@@ -167,9 +168,14 @@ function boot(){
     })
     $('#slotNo').textContent=cfg.selected+1
     $('#selected').textContent=names[cfg.slots[cfg.selected]]
+    $('#openCraft').hidden=!run.survival
+    $('#blockTotal').hidden=run.survival
     all('#palette button').forEach((el,i)=>{
-      el.classList.toggle('active',i+1===cfg.slots[cfg.selected])
-      el.querySelector('em').textContent=run.survival?run.inventory[i+1]:''
+      const id=i+1,selected=id===cfg.slots[cfg.selected],slot=selected?cfg.selected:cfg.slots.indexOf(id)
+      el.classList.toggle('active',selected)
+      el.setAttribute('aria-pressed',selected)
+      el.querySelector('i').textContent=slot<0?'':slot+1
+      el.querySelector('em').textContent=run.survival?run.inventory[id]:''
     })
   }
   cfg.slots.forEach((id,i)=>{
@@ -177,10 +183,15 @@ function boot(){
     el.onclick=()=>select(i)
     $('#bar').append(el)
   })
+  $('#blockTotal').textContent=BLOCK_COUNT+'種類'
   names.forEach((name,id)=>{
     if(!id)return
     const el=document.createElement('button')
-    el.append(icon(tiles,id),document.createTextNode(name),document.createElement('em'))
+    const label=document.createElement('span')
+    label.textContent=name
+    const digit=document.createElement('i')
+    digit.setAttribute('aria-hidden','true')
+    el.append(digit,icon(tiles,id),label,document.createElement('em'))
     el.onclick=()=>{
       const found=cfg.slots.indexOf(id)
       if(found!==-1)cfg.slots[found]=cfg.slots[cfg.selected]
@@ -244,14 +255,15 @@ function boot(){
     }
     $('#modeInfo').textContent=party?.guest?'モードはホストが変更します。':'モードごとに別のワールドを保存します。'
     $('#recipes').hidden=!run.survival
-    const values=[
-      ['杉の原木 '+bag[5]+' / 1',bag[5]&&bag[7]<=995],
-      ['残り '+run.rations+' 個　満腹度 ＋40',run.rations&&run.food<99]
-    ]
-    all('#recipes button').forEach((el,i)=>{
-      el.disabled=!values[i][1]
-      el.querySelector('small').textContent=values[i][0]
-    })
+    if(!run.survival)return
+    $('#eat').disabled=!run.rations||run.food>=99
+    $('#eat small').textContent='残り '+run.rations+' 個　満腹度 ＋40'
+    for(const el of all('[data-recipe]')){
+      const key=el.dataset.recipe,{id,count,cost}=recipes.get(key)
+      el.disabled=!run.canCraft(key)
+      el.querySelector('small').textContent=bag[id]+count>999?'持ち物がいっぱいです':
+        cost.map(([input,n])=>names[input]+' '+bag[input]+'/'+n).join('　')
+    }
   }
   const show=(node,text)=>{if(node.textContent!==text)node.textContent=text}
   function vitals(){
@@ -309,12 +321,29 @@ function boot(){
     $('#crafted').textContent=''
   })
   all('[data-cam]').forEach(el=>el.onclick=()=>camera(+el.dataset.cam))
-  all('[data-recipe]').forEach(el=>el.onclick=()=>{
-    if(party?.guest){party.input(el.dataset.recipe);return}
-    if(!run.recipe(el.dataset.recipe))return
-    $('#crafted').textContent='木板を 4 枚作りました'
-    updateBar();journeyPanel();save()
+  button('#openCraft',()=>{
+    menu('journey',wasActive)
+    const match=[...recipes].find(([,item])=>item.id===cfg.slots[cfg.selected])
+    const entry=match?$('[data-recipe="'+match[0]+'"]'):$('.craftHead')
+    entry.scrollIntoView({block:'start'})
+    if(match&&!entry.disabled)entry.focus({preventScroll:true})
   })
+  for(const [key,{id,count}] of recipes){
+    const el=document.createElement('button')
+    el.dataset.recipe=key
+    const label=document.createElement('span')
+    label.textContent=names[id]+' × '+count
+    el.append(icon(tiles,id),label,document.createElement('small'))
+    el.onclick=()=>{
+      if(party?.guest){party.input(key);return}
+      if(!run.recipe(key))return
+      const message=names[id]+' × '+count+' を作りました'
+      $('#crafted').textContent=message
+      toast(message,1300)
+      updateBar();journeyPanel();save()
+    }
+    $('#craftList').append(el)
+  }
   function updateSettings(){
     $('#lightModes').parentElement.hidden=!!party?.guest
     all('[data-cam]').forEach(el=>el.classList.toggle('active',+el.dataset.cam===cfg.camera))
@@ -409,7 +438,9 @@ function boot(){
       el.setAttribute('aria-pressed',el.dataset.tab===page)
     }
     $('[data-page="'+page+'"]').scrollTop=0
-    $('[data-tab].active').focus({preventScroll:true})
+    const focus=page==='blocks'?$('#palette .active'):$('[data-tab].active')
+    focus.focus({preventScroll:true})
+    if(page==='blocks')focus.scrollIntoView({block:'nearest'})
   }
   $('#logotype').innerHTML=mark()
   const served=/^https?:$/.test(location.protocol)

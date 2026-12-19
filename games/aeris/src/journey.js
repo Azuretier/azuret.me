@@ -1,14 +1,17 @@
 import {SIZE,HEIGHT} from './world.js'
+import {BLOCK_COUNT,recipes,validBlock} from './blocks.js'
 
+export const SAVE_VERSION=6
 const layer=SIZE*SIZE
-const validBlock=id=>Number.isInteger(id)&&id>=1&&id<=16
-const validEdits=list=>Array.isArray(list)&&list.every(r=>Array.isArray(r)&&r.length===2&&Number.isInteger(r[0])&&
-  r[0]>=layer&&r[0]<layer*HEIGHT&&(r[1]===0||validBlock(r[1])))
+const validEdits=(list,max=BLOCK_COUNT)=>Array.isArray(list)&&list.every(r=>Array.isArray(r)&&r.length===2&&Number.isInteger(r[0])&&
+  r[0]>=layer&&r[0]<layer*HEIGHT&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=max)
 
 export function validSave(data,key){
-  if(!data||data.format!==key||!validEdits(data.edits))return false
+  if(!data||data.format!==key)return false
+  const max=data.version===SAVE_VERSION?BLOCK_COUNT:16
+  if(!validEdits(data.edits,max))return false
   if(data.version==null)return true
-  return [2,3,4,5].includes(data.version)&&[data.ash,data.wild,data.depths].every(validEdits)
+  return [2,3,4,5,SAVE_VERSION].includes(data.version)&&[data.ash,data.wild,data.depths].every(rows=>validEdits(rows,max))
 }
 
 const bound=(n,limit,fallback=0)=>Number.isFinite(n)?Math.min(limit,Math.max(0,n)):fallback
@@ -20,7 +23,7 @@ export class Journey{
     this.maps=[data.edits,data.ash,data.wild,data.depths].map(rows=>validEdits(rows)?rows:[])
     this.harbors=[0,1].map(i=>typeof data.harbors?.[i]==='boolean'?data.harbors[i]:null)
     this.survival=data.adventure!==true&&data.survival===true
-    this.inventory=Array.from({length:17},(_,i)=>Math.floor(bound(data.inventory?.[i],999)))
+    this.inventory=Array.from({length:BLOCK_COUNT+1},(_,i)=>Math.floor(bound(data.inventory?.[i],999)))
     this.rations=Math.floor(bound(data.rations,99,3))
     this.hp=bound(data.hp,100,100)||100
     this.food=bound(data.food,100,100)
@@ -37,7 +40,7 @@ export class Journey{
     this.capture(world)
     const {survival,hp,food,rations,inventory}=this
     const [edits,ash,wild,depths]=this.maps
-    return {version:5,harbors:this.harbors,edits,ash,wild,depths,survival,hp,food,rations,inventory}
+    return {version:SAVE_VERSION,harbors:this.harbors,edits,ash,wild,depths,survival,hp,food,rations,inventory}
   }
   resetHazards(){
     this.air=12
@@ -61,10 +64,16 @@ export class Journey{
     }
     this.inventory[id]=Math.min(999,this.inventory[id]+1)
   }
+  canCraft(which){
+    const item=recipes.get(which)
+    return this.survival&&!!item&&this.inventory[item.id]+item.count<=999&&
+      item.cost.every(([id,n])=>this.inventory[id]>=n)
+  }
   recipe(which){
-    const bag=this.inventory
-    if(!this.survival||which!=='planks'||!bag[5]||bag[7]>995)return false
-    bag[5]--;bag[7]+=4
+    if(!this.canCraft(which))return false
+    const {id,count,cost}=recipes.get(which)
+    for(const [input,n] of cost)this.inventory[input]-=n
+    this.inventory[id]+=count
     return true
   }
   eat(){

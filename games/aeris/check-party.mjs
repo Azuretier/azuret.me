@@ -5,7 +5,7 @@ import {Journey} from './src/journey.js'
 import {World} from './src/mesh.js'
 import {pose,validPose} from './src/peer.js'
 import {VERSION} from './src/link.js'
-import {mapChunk,applyStats,loadProgress} from './src/sync.js'
+import {mapChunk,applyStats,loadProgress,packCell} from './src/sync.js'
 import {SIZE,HEIGHT,HALF} from './src/world.js'
 
 // Exercise the same ordered packet handlers as WebRTC, without a signalling server.
@@ -54,8 +54,8 @@ test('A guest reconstructs edited harbors and older islands from unique snapshot
       assert.equal(world.get(2,28,-16),8)
       assert.ok(world.edit(2,28,-16,0))
     }
-    assert.ok(world.edit(32,52,20,7))
-    assert.ok(world.edit(33,52,20,5))
+    assert.ok(world.edit(32,52,20,32))
+    assert.ok(world.edit(33,52,20,17))
     const server={send(){}}
     guest.connected(server)
     host.snapshot({id:2,send(packet){guest.read(server,structuredClone(packet));return true}})
@@ -72,7 +72,7 @@ test('Four players share edits with host approval, separate inventories and per-
   const host=client(true)
   host.lobby.state='host'
   const h=host.ui.get()
-  for(let i=0;i<721;i++)h.world.edits.set(SIZE*SIZE+i,i%17)
+  for(let i=0;i<721;i++)h.world.edits.set(SIZE*SIZE+i,i%33)
   const guests=[2,3,4].map(id=>join(host,id))
   assert.equal(host.visitors.length,3)
   host.tick(.08,1)
@@ -110,6 +110,47 @@ test('Four players share edits with host approval, separate inventories and per-
   assert.equal(g.run.inventory[7],0)
   assert.equal(g.view.actors.children.length,0)
 })
+test('The host crafts and spends block 32 for one guest and shares the block with everyone',()=>{
+  const host=client(true)
+  host.lobby.state='host'
+  host.lobby.allow=true
+  const guest=join(host,2),other=join(host,3)
+  const visitor=host.actor.get(2),bag=visitor.run.inventory
+  const g=guest.ui.get(),h=host.ui.get(),o=other.ui.get()
+  assert.equal(bag.length,33)
+  visitor.run.harvest(3)
+  visitor.run.harvest(4)
+  guest.input(['mosaic'])
+  guest.input('unknown')
+  assert.deepEqual([bag[3],bag[4],bag[32]],[1,1,0])
+  guest.input('mosaic')
+  guest.input('mosaic')
+  host.tick(.08,1)
+  assert.deepEqual([bag[3],bag[4],bag[32]],[0,0,2])
+  assert.equal(g.run.inventory[32],2)
+  other.edit(0,10,-2,32)
+  assert.equal(h.world.get(0,10,-2),0)
+  guest.edit(0,10,-2,32)
+  host.tick(.08,2)
+  for(const state of [h,g,o])assert.equal(state.world.get(0,10,-2),32)
+  assert.deepEqual([h.run.inventory[32],g.run.inventory[32],o.run.inventory[32]],[0,1,0])
+})
+test('Six-bit snapshots preserve the last cell and reject unused IDs, as do live edits',()=>{
+  const first=SIZE*SIZE,last=first*HEIGHT-1
+  assert.equal(packCell(first,32),first*64+32)
+  assert.deepEqual(mapChunk([first*64,last*64+32]),[[first,0],[last,32]])
+  const host=client(false)
+  host.lobby.state='host'
+  host.lobby.allow=true
+  const guest=join(host,2)
+  for(const invalid of [33,63,1.5]){
+    assert.throws(()=>mapChunk([first*64+invalid]),/map/)
+    guest.edit(0,10,-2,invalid)
+    assert.equal(host.ui.get().world.get(0,10,-2),0)
+    guest.read(guest.server,['block',guest.seq,0,10,-2,invalid])
+    assert.equal(guest.ui.get().world.get(0,10,-2),0)
+  }
+})
 test('Host rejects survival flight, derives visitor fall damage and respawns on death',()=>{
   const host=client(true)
   host.lobby.state='host'
@@ -135,9 +176,10 @@ test('Retired sessions, invalid inventories, positions and out-of-world edits ar
   guest.guest=true
   assert.throws(()=>guest.read({},['start',1,VERSION-1,2,0,0,0,false]),/version/)
   assert.throws(()=>loadProgress(2),/mode/)
-  assert.throws(()=>applyStats(guest.ui.get().run,[100,100,12,1,Array(17).fill(-1)]),/stats/)
+  for(const bag of [Array(17).fill(0),Array(34).fill(0),Array(33).fill(-1)]){
+    assert.throws(()=>applyStats(guest.ui.get().run,[100,100,12,1,bag]),/stats/)
+  }
   assert.equal(validPose([NaN,10,0,0,0,0,1,0]),false)
   assert.throws(()=>mapChunk([0]),/map/)
-  assert.throws(()=>mapChunk([SIZE*SIZE*HEIGHT*32]),/map/)
-  assert.throws(()=>mapChunk([SIZE*SIZE*32+17]),/map/)
+  assert.throws(()=>mapChunk([SIZE*SIZE*HEIGHT*64]),/map/)
 })

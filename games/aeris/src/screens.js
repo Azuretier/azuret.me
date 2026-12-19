@@ -59,6 +59,18 @@ export function moveFocus(root,direction){
   const box=current.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2
   const horizontal=direction==='ArrowLeft'||direction==='ArrowRight'
   const sign=direction==='ArrowRight'||direction==='ArrowDown'?1:-1
+  // When a palette row scrolls behind the footer, follow its column first.
+  const grid=current.parentElement
+  if(!horizontal&&grid?.id==='palette'){
+    const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length
+    const index=[...grid.children].indexOf(current)
+    const next=grid.children[index+sign*columns]
+    if(next){
+      next.focus({preventScroll:true})
+      next.scrollIntoView({block:'nearest'})
+      return
+    }
+  }
   let choice,best=Infinity
   for(const target of items){
     const b=target.getBoundingClientRect()

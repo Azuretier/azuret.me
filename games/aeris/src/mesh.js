@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {BLOCK_COUNT,faceTile} from './blocks.js'
 import {buildHarbor,nearHarbor} from './harbor.js'
 import {SIZE,HEIGHT,HALF,MAX_SHARED_CELLS,generate} from './world.js'
 
@@ -60,7 +61,7 @@ function build(world,ix,iz){
         const index=j+d
         if (B[index]&&x+a>=-HALF&&x+a<HALF&&z+c>=-HALF&&z+c<HALF)continue
         const h=hash(x,y,z)
-        const tile=id===1?(f===0?1:f===1?2:17):id===5&&f<2?18:id
+        const tile=faceTile(id,f)
         const tint=112+(h&31)
         for(let l=0;l<4;l++){
           const corner=corners[l],du=corner[3],dv=corner[4]
@@ -98,7 +99,7 @@ export class World{
     if(Array.isArray(edits))for(const change of edits){
       if(!Array.isArray(change))continue
       const [j,id]=change
-      if(!Number.isInteger(j)||j<plane||j>=this.blocks.length||!Number.isInteger(id)||id<0||id>16)continue
+      if(!Number.isInteger(j)||j<plane||j>=this.blocks.length||!Number.isInteger(id)||id<0||id>BLOCK_COUNT)continue
       if(this.blocks[j]!==id){
         this.harbor?.delete(j)
         this.edits.set(j,id);this.blocks[j]=id
@@ -119,7 +120,7 @@ export class World{
     }
   }
   edit(x,y,z,id){
-    if(![x,y,z,id].every(Number.isInteger)||Math.abs(x+.5)>=HALF||Math.abs(z+.5)>=HALF||y<1||y>=HEIGHT||id<0||id>16)return false
+    if(![x,y,z,id].every(Number.isInteger)||Math.abs(x+.5)>=HALF||Math.abs(z+.5)>=HALF||y<1||y>=HEIGHT||id<0||id>BLOCK_COUNT)return false
     const j=offset(x,y,z)
     this.harbor?.delete(j)
     this.blocks[j]=id;this.edits.set(j,id)

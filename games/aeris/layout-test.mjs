@@ -4,10 +4,11 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const sizes=[[390,844],[320,517],[320,568],[360,635],[375,667],[393,700],[430,879],[515,703],[568,261],[568,320],[667,316],[667,375],[844,331],[844,390],[910,563],[922,630],[1024,768],[768,1024],[1280,853]]
 const legacy={version:4,adventure:true,rift:true,food:48,camera:0,quality:'low',sound:false,armed:true,
-  edits:[[546104,8]],ash:[[546105,9]],wild:[[546106,7]],depths:[],kits:[{},{},{}],inventory:[0,0,0,0,0,1,2]}
-try{
-  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:.5})
-  const errors=[]
+  edits:[[546104,8]],ash:[[546105,9]],wild:[[546106,7]],depths:[],kits:[{},{},{}],inventory:[0,0,0,1,1,1,2]}
+const errors=[]
+async function boot(touch){
+  const viewport=touch?{width:390,height:844}:{width:1280,height:853}
+  const page=await browser.newPage({viewport,hasTouch:touch,isMobile:touch,deviceScaleFactor:.5})
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(({saveKey,legacy})=>{
     localStorage.setItem(saveKey,JSON.stringify(legacy))
@@ -17,7 +18,56 @@ try{
   },{saveKey,legacy})
   await openGame(page)
   await page.locator('#loading').waitFor({state:'hidden'})
-  await page.evaluate(()=>window.freezeFrames=true)
+  await page.evaluate(async()=>{window.freezeFrames=true;await document.fonts.ready})
+  return page
+}
+
+async function checkPalette(page,touch){
+  const result=await page.evaluate(touch=>{
+    const el=s=>document.querySelector(s)
+    el(touch?'#blocksMobile':'#materials').click()
+    const panel=el('[data-page=blocks]'),grid=el('#palette')
+    for(const a of panel.getAnimations())a.finish()
+    const buttons=[...grid.querySelectorAll(':scope > button')]
+    const clipped=[]
+    for(const button of buttons){
+      const label=[...button.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())||button.querySelector('span')
+      if(!label){clipped.push(button.textContent);continue}
+      const range=document.createRange()
+      range.selectNodeContents(label)
+      const box=button.getBoundingClientRect(),name=range.getBoundingClientRect()
+      if(!name.width||name.left<box.left-1||name.right>box.right+1||name.top<box.top-1||name.bottom>box.bottom+1)clipped.push(label.textContent)
+    }
+    const last=buttons.at(-1)
+    // Move down the column using the same handler as the gamepad, even when
+    // the following row would be hidden behind the menu footer.
+    const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length
+    const first=(buttons.length-1)%columns
+    buttons[first].focus()
+    for(let i=first+columns;i<buttons.length;i+=columns){
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}))
+      if(document.activeElement!==buttons[i])throw Error('Failed to navigate to block '+(i+1))
+    }
+    const rect=last.getBoundingClientRect(),area=panel.getBoundingClientRect()
+    const x=rect.left+rect.width/2,y=rect.top+rect.height/2
+    return {count:buttons.length,clipped,label:last.textContent,x,y,
+      overflow:Math.max(panel.scrollWidth-panel.clientWidth,grid.scrollWidth-grid.clientWidth),
+      accessible:!last.disabled&&rect.left>=area.left&&rect.right<=area.right&&rect.top>=area.top&&rect.bottom<=area.bottom&&last.contains(document.elementFromPoint(x,y))}
+  },touch)
+  const size=JSON.stringify(page.viewportSize())
+  assert.equal(result.count,32,size)
+  assert.ok(result.overflow<=1,'Palette overflow at '+size)
+  assert.deepEqual(result.clipped,[],'Clipped names at '+size)
+  assert.match(result.label,/モザイク/)
+  assert.ok(result.accessible,'Last palette entry unreachable at '+size)
+  // The render loop is frozen. Send input directly to the measured position.
+  if(touch)await page.touchscreen.tap(result.x,result.y)
+  else await page.mouse.click(result.x,result.y)
+  assert.ok(await page.evaluate(()=>document.body.matches('.playing')&&document.querySelector('#bar button.selected').dataset.tile==='32'),size)
+}
+
+try{
+  const page=await boot(true)
   const state=await page.evaluate(key=>{
     const el=s=>document.querySelector(s)
     const click=s=>el(s).click()
@@ -25,6 +75,7 @@ try{
     click('#journey')
     click('[data-mode=survival]')
     click('[data-recipe=planks]')
+    click('[data-recipe=mosaic]')
     click('#eat')
     click('#resume')
     for(const code of ['KeyC','KeyO','KeyI','KeyR','KeyU','KeyL','KeyX','KeyG','Digit9']){
@@ -37,7 +88,10 @@ try{
   },saveKey)
   assert.equal(state.mode,'クリエイティブ')
   assert.deepEqual(state.backup,legacy)
-  assert.equal(state.save.version,5)
+  assert.equal(state.save.version,6)
+  assert.equal(state.save.inventory[3],0)
+  assert.equal(state.save.inventory[4],0)
+  assert.equal(state.save.inventory[32],2)
   assert.equal(state.save.inventory[7],4)
   assert.equal(state.save.rations,2)
   assert.equal(state.save.food,88)
@@ -64,7 +118,21 @@ try{
       return wrong
     })
     if(issues.length)errors.push({width,height,issues})
+    if(width===320&&height===517||height===261)await checkPalette(page,true)
   }
+  const switched=await page.evaluate(key=>{
+    const el=s=>document.querySelector(s)
+    el('#journey').click()
+    el('[data-mode=creative]').click()
+    el('[data-mode=survival]').click()
+    const saved=JSON.parse(localStorage.getItem(key))
+    return [saved.slots[saved.selected],saved.inventory[32],el('#bar button.selected em').textContent]
+  },saveKey)
+  assert.deepEqual(switched,[32,2,'2'])
+  await page.close()
+  const desktop=await boot(false)
+  await desktop.evaluate(()=>document.querySelector('#start').click())
+  await checkPalette(desktop,false)
   assert.deepEqual(errors,[])
-  console.log('Legacy save migration, two worlds, crafting and',sizes.length,'touch layouts passed')
+  console.log('Legacy save migration, two worlds, crafting, 32 blocks, desktop and',sizes.length,'touch layouts passed')
 }finally{await browser.close()}

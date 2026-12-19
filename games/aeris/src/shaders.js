@@ -1,3 +1,5 @@
+import {GRASS_SIDE} from './blocks.js'
+
 // Colours in the game passes use a display-referred palette, including fog.
 export const common = `
 uniform highp sampler2D uNoise;
@@ -154,7 +156,7 @@ void main(){
   sunColor=mix(sunColor,vec3(.269,.395,.546),uNight);
   vec3 light=(ambient+sh*lambert*sunColor)*mix(vec3(.085,.197,.31),vec3(1.),ao*ao*.6+.4*ao);
   float gloss=pow(max(dot(D,uSun),0.),6.);
-  if(id==1.||id==17.){
+  if(id==1.||id==${GRASS_SIDE}.){
     float patchValue=noise2(vP.xz*.18);
     base*=vec3(.83+patchValue*.37,.95+patchValue*.115,.94+patchValue*.105);
     light+=vec3(.16,.105,.015)*sh*gloss;

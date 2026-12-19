@@ -19,9 +19,10 @@ test('Room codes and offline rendezvous documents reject incompatible versions a
   assert.equal(roomCode('https://azuret.me/aeris#join='+s),s)
   assert.equal(roomCode(displayCode(s).toLowerCase()),s)
   assert.equal(roomCode('too short'),'')
+  assert.match(encodeSignal(sdp,'JOIN'),/^AERIS-6-JOIN-/)
   assert.equal(decodeSignal(encodeSignal(sdp,'JOIN'),'JOIN'),sdp)
   assert.throws(()=>decodeSignal(encodeSignal(sdp,'JOIN'),'HOST'))
-  assert.throws(()=>decodeSignal('AERIS-4-JOIN-'+btoa(sdp),'JOIN'),/version/)
+  for(const previous of [4,5])assert.throws(()=>decodeSignal('AERIS-'+previous+'-JOIN-'+btoa(sdp),'JOIN'),/version/)
   assert.throws(()=>encodeSignal(sdp+'m=audio 9 RTP/AVP 0\r\n','JOIN'))
 })
 test('Private rooms stay undiscoverable, a guest only sees their answer, and closing clears the room',async()=>{
@@ -57,7 +58,7 @@ test('Private rooms stay undiscoverable, a guest only sees their answer, and clo
 test('The room API requires a same-origin request, scoped ownership, valid data and bounded input',async()=>{
   await post({op:'list'},403,{origin:'https://elsewhere.example'})
   await post({op:'list'},403,{'content-type':'text/plain'})
-  await post({op:'list',version:4},400)
+  for(const version of [4,5])assert.equal((await post({op:'list',version},400)).error,'version')
   await post({op:'open',mode:2},400)
   await post({op:'open',garbage:'a'.repeat(18000)},400)
   const room=await post({op:'open'})

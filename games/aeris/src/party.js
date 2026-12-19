@@ -1,10 +1,11 @@
 import {Lobby} from './lobby.js'
 import {VERSION} from './link.js'
 import {Peer,intersects,pose,int} from './peer.js'
-import {loadProgress,stats,applyStats,mapChunk} from './sync.js'
+import {loadProgress,stats,applyStats,mapChunk,packCell} from './sync.js'
 import {trace} from './player.js'
+import {BLOCK_COUNT} from './blocks.js'
 import {HALF,HEIGHT,MAX_SHARED_CELLS} from './world.js'
-const inside=(x,y,z,id)=>int(x,-HALF,HALF-1)&&int(y,1,HEIGHT-1)&&int(z,-HALF,HALF-1)&&int(id,0,16)
+const inside=(x,y,z,id)=>int(x,-HALF,HALF-1)&&int(y,1,HEIGHT-1)&&int(z,-HALF,HALF-1)&&int(id,0,BLOCK_COUNT)
 
 // The host owns the world, edits and per-player inventories. Guests send
 // movement and requests, never absolute block counts or survival stats.
@@ -79,7 +80,7 @@ export class Party{
     link.send(['start',revision,VERSION,link.id,run.mode,count,cfg.preset,!!this.lobby.allow])
     let rows=[]
     for(const changes of [world.harbor||[],world.edits])for(const [cell,id] of changes){
-      rows.push(cell*32+id)
+      rows.push(packCell(cell,id))
       if(rows.length===720){
         if(!link.send(['chunk',revision,rows]))return
         rows=[]
@@ -148,7 +149,7 @@ export class Party{
     if(op==='edit')return this.guestEdit(p,...packet.slice(3))
     if(op!=='act')return
     if(act==='eat')p.run.eat()
-    else if(act==='planks')p.run.recipe(act)
+    else if(typeof act==='string')p.run.recipe(act)
   }
   read(l,packet){
     if(l.host)return this.receiveGuest(l,packet)

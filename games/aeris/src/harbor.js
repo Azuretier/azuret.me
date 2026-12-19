@@ -12,7 +12,7 @@ export function nearHarbor(row){
   return x>=-25&&x<=8&&z>=-27&&z<=-4
 }
 
-// Record the difference from the original island so a visiting v5 client
+// Record the difference from the original island so a visiting client
 // receives the same masonry, open doorways and cleared ground as the host.
 export function buildHarbor(blocks,budget=Infinity){
   const plan=new Map()

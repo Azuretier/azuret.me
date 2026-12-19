@@ -55,6 +55,10 @@
   #menuFoot{justify-content:space-between}
   #panel #palette{grid-template-columns:repeat(4,minmax(0,1fr))}
   #panel #palette canvas{max-width:65px}
+  #panel #palette{gap:6px}
+  #panel #palette button{font-size:clamp(10px,2.85vw,13px)}
+  #palette button :is(i,em){top:2px;min-width:14px;font-size:10px;padding:1px 3px}
+  #panel .paletteHead{font-size:12px}
   #panel nav button{gap:5px}
   #panel [data-page=settings]>.row{padding:7px}
   #panel [data-page=settings] .group{width:67%}
@@ -83,6 +87,8 @@
 @media(max-width:360px){
   :root{--pad:10px;--slot:10.5vw}
   #fullscreen,#menuFoot svg{display:none}
+  #panel .paletteHead{font-size:11px;gap:4px}
+  #panel #openCraft{padding:3px 7px}
   #panel #toTitle{padding:4px}
 }
 @media(max-height:540px){
@@ -99,6 +105,7 @@
   #menuFoot{padding:3px 4px}
   #panel #palette{grid-template-columns:repeat(auto-fit,minmax(min(19vw,62px),1fr));gap:4px}
   #panel #palette button{font-size:10px}
+  #panel #palette canvas{max-width:45px}
   .modes{grid-template-columns:1fr 1fr}
   #panel .modes button{min-height:94px;padding:8px}
   .inventory{gap:4px}

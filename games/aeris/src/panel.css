@@ -74,10 +74,19 @@
 #panel .textButton{gap:8px;font-size:.91em}
 #panel #saved{font-size:.86em;color:var(--muted)}
 #panel #saveOffline{font-size:.72em;letter-spacing:.03em;color:#8ff8ff;text-decoration:none;border-bottom:1px solid #8af4ff66}
+#panel .paletteHead,.craftHead,.foodRow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#panel .paletteHead{margin:0 2px 6px}
+#panel .paletteHead p{margin:0}
+#panel #openCraft{font-size:.92em;min-height:38px;padding:4px 12px}
+#blockTotal,.craftHead span{color:var(--mint);white-space:nowrap;font-size:.95em}
 #panel #palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:5px 2px}
-#panel [data-page=blocks]>p{padding:0 0 .66em 0}
-#panel #palette button{position:relative;display:grid;gap:.66em;place-items:center;font-size:.93em;padding:12% 0;border-width:2px}
-#panel #palette canvas{width:70%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+#panel #palette button{position:relative;display:grid;gap:3px;place-items:center;font-size:.96em;padding:6px 0 8px;border-width:2px;min-width:0}
+#panel #palette canvas{width:min(69%,clamp(44px,16vh - 60px,108px));height:auto;aspect-ratio:1;image-rendering:pixelated;margin:0}
+#palette button span{line-height:1.3}
+#palette button i,#palette button em{position:absolute;top:4px;bottom:auto;min-width:18px;padding:2px 4px;border-radius:4px;font:600 11px/1.25 var(--mono);background:#061936d6;text-shadow:none}
+#palette button i{left:4px;color:#89ffea}
+#palette button em{right:4px;color:white}
+#palette button i:empty,#palette button em:empty{display:none}
 #slotNo{color:var(--gold)}
 
 #roomBanner{display:flex;align-items:center;gap:16px}
@@ -135,10 +144,17 @@
 .modes button.active b{color:#ffdf80}
 .modes button.active b:before{content:'✓　'}
 .modes button span{font-size:.86em}
-#recipes button{margin:0 6px 6px 0}
-#recipes small{display:block;margin-top:6px}
+.foodRow{justify-content:start;gap:16px;margin:10px 0 4px}
+#eat{flex:none}
+#eat small{display:block;margin-top:4px}
+#craftList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:8px;padding:4px}
+#panel #craftList button{display:grid;grid-template-columns:48px 1fr;gap:2px 8px;align-items:center;min-height:74px;padding:8px;text-align:left}
+#craftList canvas{grid-row:span 2;width:100%;image-rendering:pixelated}
+#craftList span{align-self:end}
+#craftList small{align-self:start;word-break:keep-all}
+#panel #craftList button:enabled:not(:focus-visible){border-color:#71ead8}
+#panel #craftList button:enabled:not(:focus-visible) small{color:var(--mint)}
 .keyGrid{display:grid;grid-template-columns:auto 1fr;gap:3px}
 .keyGrid>*{margin:0;background:#153355;padding:.68em 1em}
 .keyGrid dt{color:#91fff0}
-#panel #palette button{min-width:0}
 .padControl #panel button:focus{outline:3px solid #fff6af}

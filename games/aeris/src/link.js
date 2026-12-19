@@ -1,5 +1,5 @@
 // Room listings, manual signals and ordered channels share one protocol.
-export const VERSION=5
+export const VERSION=6
 export const ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 export const CODE=/^[2-9A-HJ-NP-Z]{12}$/
 export const available=typeof RTCPeerConnection!=='undefined'

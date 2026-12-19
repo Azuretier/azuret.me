@@ -88,10 +88,12 @@
       </div>
       <p id="modeInfo"></p>
       <section id="recipes" hidden>
-        <h3>クラフトと食事</h3>
-        <button data-recipe="planks">木板 × 4<small></small></button>
-        <button id="eat">リンゴを食べる<small></small></button>
-        <p>木の葉を採集すると、時々リンゴが手に入ります。</p>
+        <div class="foodRow">
+          <button id="eat">リンゴを食べる<small></small></button>
+          <p>木の葉を採集すると、時々リンゴが手に入ります。</p>
+        </div>
+        <div class="craftHead"><h3>クラフト</h3><span>素材の所持数 / 必要数</span></div>
+        <div id="craftList"></div>
         <p id="crafted" role="status"></p>
       </section>
     </div>
@@ -141,7 +143,11 @@
       <div class="row"><span id="saved"></span></div>
     </div>
     <div data-page="blocks" hidden>
-      <p>スロット <strong id="slotNo"></strong> に入れるブロックを選択</p>
+      <div class="paletteHead">
+        <p>スロット <strong id="slotNo"></strong> に入れるブロックを選択</p>
+        <span id="blockTotal"></span>
+        <button id="openCraft" hidden>クラフト</button>
+      </div>
       <div id="palette"></div>
     </div>
     <div data-page="keys" hidden>

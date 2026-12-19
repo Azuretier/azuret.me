@@ -4,6 +4,8 @@ import {Group,MeshBasicMaterial,Vector3} from 'three'
 import {World} from './src/mesh.js'
 import {Journey} from './src/journey.js'
 import {SIZE,HALF,generate} from './src/world.js'
+import {paintBlock} from './src/patterns.js'
+import {GRASS_SIDE,LOG_END,BLOCK_COUNT,faceTile,colors} from './src/blocks.js'
 import {buildHarbor} from './src/harbor.js'
 
 test('Terrain keeps solid grass, trees, lamps and corner shading without crossed plant sprites',()=>{
@@ -19,8 +21,8 @@ test('Terrain keeps solid grass, trees, lamps and corner shading without crossed
       if(info.getY(i)>5)assert.fail('unexpected face outside the six cube directions')
     }
   }
-  assert.ok([...tiles].every(id=>id>=1&&id<=18),'only solid block textures')
-  for(const id of [1,17,5,6,8])assert.ok(tiles.has(id),'missing tile '+id)
+  assert.ok([...tiles].every(id=>id>=1&&id<=16||id===GRASS_SIDE||id===LOG_END),'only solid block textures')
+  for(const id of [1,GRASS_SIDE,5,LOG_END,6,8])assert.ok(tiles.has(id),'missing tile '+id)
   assert.ok(shades.size>1,'ambient occlusion still shades exposed and sheltered corners')
 
   // A newly placed block in open air contributes exactly six quads, even when it is a grass block.
@@ -86,4 +88,37 @@ test('Both lookouts are reachable from the landing on foot with one-block jumps'
   }
   assert.ok(visited.has('3,25,-13'),'lighthouse gallery')
   assert.ok(visited.has('-20,22,-19'),'west lookout')
+})
+
+test('Additional block IDs round-trip, with grass, log ends and shelf boards mapped to separate faces',()=>{
+  const world=new World()
+  const y=world.height-1
+  for(let id=17;id<=BLOCK_COUNT;id++)assert.ok(world.edit(id,y,0,id))
+  for(const id of [GRASS_SIDE,LOG_END,33.5,-1])assert.equal(world.edit(32,y,0,id),false)
+  const restored=new World([...world.edits])
+  for(let id=17;id<=BLOCK_COUNT;id++){
+    assert.equal(restored.get(id,y,0),id)
+    assert.equal(faceTile(id,2),id)
+    assert.equal(faceTile(id,0),id===28?7:id)
+  }
+  assert.equal(faceTile(1,2),GRASS_SIDE)
+  assert.equal(faceTile(5,0),LOG_END)
+  assert.ok(GRASS_SIDE>BLOCK_COUNT&&LOG_END>BLOCK_COUNT)
+})
+
+test('The sixteen building patterns fill their tiles and have distinct detailing without noise',()=>{
+  const patterns=new Set()
+  for(let id=17;id<=BLOCK_COUNT;id++){
+    const pixels=new Map()
+    paintBlock(id,colors[id],(x,y,color,brightness)=>{
+      assert.ok(x>=0&&x<16&&y>=0&&y<16)
+      assert.match(color,/^[0-9a-f]{6}$/)
+      assert.ok(Number.isFinite(brightness))
+      pixels.set(y*16+x,color+':'+brightness)
+    },()=>.5)
+    assert.equal(pixels.size,256)
+    assert.ok(new Set(pixels.values()).size>=3,'unique shading on '+id)
+    patterns.add([...pixels.values()].join(','))
+  }
+  assert.equal(patterns.size,16)
 })
