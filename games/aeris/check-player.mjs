@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {Player} from './src/player.js';
 import {generate, SIZE, HEIGHT, HALF} from './src/world.js';
+import {World} from './src/mesh.js';
 
 globalThis.window = new EventTarget();
 globalThis.document = new EventTarget();
@@ -38,6 +39,35 @@ function fixture(floor = 10) {
   return {world,p:player,actions,selections,picked,flight,pauses};
 }
 const tick = (p,n,hz=60) => {for(let i=0;i<n;i++) p.update(1/hz)};
+{
+  const {p,actions}=fixture();
+  p.survival=true;
+  emit(window,'keydown',{code:'KeyF'});
+  assert(!p.flying,'flight is unavailable in survival');
+  p.setKey('Space',true);
+  p.setKey('Space',false);
+  tick(p,15);
+  const velocity=p.vy;
+  p.setKey('Space',true);
+  p.setKey('Space',false);
+  tick(p,1);
+  assert(p.vy<velocity,'a second jump while airborne must not give extra height');
+  tick(p,60);
+  assert(p.grounded);
+  emit(window,'keydown',{code:'KeyC'});
+  assert.deepEqual(actions,[]);
+  p.destroy();
+}
+{
+  const w=new World([]);
+  assert.equal(w.edit(0,0,0,0),false);
+  assert.equal(w.edit(-HALF,HEIGHT-1,HALF-1,8),true);
+  assert.equal(w.edit(HALF,HEIGHT-1,HALF-1,8),false);
+  const restored=new World([...w.edits]);
+  assert.deepEqual(restored.spawn,w.spawn);
+  assert.equal(restored.get(-HALF,HEIGHT-1,HALF-1),8);
+  assert.deepEqual(restored.lights,w.lights);
+}
 {
   const {p,actions}=fixture();
   const near=(x,y)=>assert(Math.abs(x-y)<1e-8, x+' vs '+y);

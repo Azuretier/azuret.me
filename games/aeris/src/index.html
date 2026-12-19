@@ -3,20 +3,32 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#10282f">
-<title>AERIS — 星環の遺跡</title>
+<title>AERIS — 琥珀の入り江</title>
+<link rel="icon" href="data:,">
 <style>/*INLINE*/</style>
 </head>
 <body>
 <canvas id="game" aria-label="AERIS ボクセルワールド"></canvas>
 <div id="hud">
   <div id="injury"></div>
-  <div class="brand">
-    <div class="mark">
-      <svg viewBox="0 0 44 36" fill="currentColor" aria-hidden="true"><path d="M.5 32 18 2H26L8.5 32Z"/><path fill="#83ffe0" d="m13 32 12.8-22.1L39 32h-8.2l-5.1-8.8-5 8.8Z"/><path fill="#fff" d="M25.8 9.9 29.6 3l14 24.3-3.9 6.6Z" opacity=".9"/></svg>
-      <strong>AERIS</strong>
+  <section id="titleScreen" tabindex="-1" aria-label="タイトルメニュー">
+    <div id="front">
+      <h1 id="logotype" aria-label="AERIS 琥珀の入り江"></h1>
+      <button id="start" class="goldBtn"><i data-icon="play"></i><span id="startText">ゲームスタート</span><small id="saveTitle"></small></button>
+      <div id="titleSlots"></div>
+      <div class="links">
+        <button id="titleSettings"><i data-icon="settings"></i>設定</button>
+        <button id="titleHelp"><i data-icon="keys"></i>遊び方</button>
+      </div>
     </div>
-    <span class="separator"></span>
-    <button id="clock" aria-label="時間帯を切り替え" data-tip="時間帯を切り替え (T)"><span id="weather"></span><time>17:42</time></button>
+    <a id="siteHome" href="/" target="_top" hidden><i data-icon="home"></i>azuret.me</a>
+  </section>
+  <div id="toolbar">
+    <div id="paths">
+      <button id="journey" aria-label="ワールド選択"><i data-icon="journey"></i><strong>ワールド選択</strong><span id="modeName"></span><kbd>J</kbd></button>
+      <button id="online" aria-label="マルチプレイ"><i data-icon="party"></i><strong>マルチプレイ</strong><span id="partyNo">P</span></button>
+    </div>
+    <div class="loc"><b id="realm">琥珀の入り江</b><span id="flight" hidden>飛行中</span><div id="coords"></div></div>
   </div>
   <div id="compass" aria-hidden="true"><div id="dial"></div></div>
   <div class="tools">
@@ -25,92 +37,18 @@
     <button id="fullscreen" class="glass" aria-label="全画面表示" data-tip="全画面表示" data-icon="expand"></button>
     <button id="gear" class="glass" aria-label="設定" data-tip="設定 (Esc)" data-icon="settings"></button>
   </div>
-  <div class="journey">
-    <div id="paths">
-    <button id="journey" class="glass"><span data-icon="journey"></span><span id="modeName">クリエイティブ</span><kbd>J</kbd></button>
-    <button id="online" class="glass" data-tip="マルチプレイ (P)" aria-label="マルチプレイ"><span data-icon="party"></span><span id="partyNo">P</span></button></div>
-    <div id="questHud" hidden><strong id="questNow"></strong><span id="questSub"></span></div>
-    <div id="trialClock" hidden></div>
-    <button id="rally" class="glass" hidden data-tip="仲間に現在地を知らせる (K)" aria-label="集合を呼びかける"><span data-icon="pin"></span>集合<kbd>K</kbd></button>
-    <div id="supply" hidden>
-      <div><span data-icon="fruit"></span><i><b id="food"></b></i><strong id="foodNo"></strong></div>
-      <div id="breath" hidden>息<i><b id="air"></b></i></div>
-    </div>
-  </div>
-  <div id="boss" hidden>
-    <div><span id="enemyName">星竜 アステル</span><small id="phase"></small><strong id="bossHP"></strong></div>
-    <i><b id="bossLife"></b></i><i id="poise"><b id="breakBar"></b></i>
-    <span id="bossCue"></span>
-  </div>
   <div class="reticle"></div>
-  <div id="aimMark" hidden></div><div id="way" hidden><i>◆</i><b></b></div>
-  <div id="meet" hidden><strong></strong><b></b></div>
   <div id="waiting" hidden>ホストの復帰を待っています</div>
-  <div id="hits" hidden><strong></strong> HIT</div>
-  <button id="relay" hidden></button>
-  <div id="squad" role="group" aria-label="職業を切り替える"></div>
-  <button id="talk" class="glass" hidden></button>
-  <div id="abilities" hidden>
-    <button data-move="lock" data-tip="ロックオン (L)" aria-label="ロックオン"><span data-icon="focus"></span><kbd>L</kbd></button>
-    <button data-move="dodge" data-tip="回避 (Shift)" aria-label="回避"><span data-icon="dash"></span><kbd>Shift</kbd><b></b></button>
-    <button data-move="skill" aria-label="スキル"><span data-icon="skill"></span><kbd>Q</kbd><b></b></button>
-    <button data-move="spell" aria-label="武器スペル"><span></span><kbd>右</kbd><b></b></button>
-    <button data-move="burst" aria-label="奥義"><span data-icon="ultimate"></span><kbd>U</kbd><b></b></button>
-  </div>
-  <div id="combatHint" hidden></div>
-  <div id="guide"></div>
-  <section id="titleScreen" tabindex="-1" class="prompt" aria-label="タイトルメニュー">
-    <div id="front">
-      <h1 id="logotype" aria-label="AERIS 星環の遺跡"></h1>
-      <div class="startDeck">
-        <button id="start" class="route"><i data-icon="play"></i><span id="startText">ゲームスタート</span><small id="saveTitle"></small></button>
-        <button id="expedition" class="route"><i data-icon="ruins"></i><span>星環の遺跡へ</span><small>冒険を始める</small></button>
-        <div id="titleSlots"></div>
-      </div>
-    </div>
-    <div id="titleClass">
-      <button id="previousLook" aria-label="前の職業を試着">‹</button>
-      <button id="tryLook"><small></small><strong></strong><span></span></button>
-      <button id="nextLook" aria-label="次の職業を試着">›</button>
-    </div>
-    <div id="padHints"><b>A</b>決定　<b>X</b>装備　<b>Y</b>試着　<b>▣</b>設定</div>
-    <div id="titleFoot">
-      <a id="siteHome" href="/" target="_top" hidden><i data-icon="home"></i>azuret.me</a>
-      <button id="titleArmory"><i data-icon="kit"></i>装備</button>
-      <button id="titleHelp"><i data-icon="keys"></i>遊び方</button>
-      <span id="version">VER. 4.0</span>
-    </div>
-  </section>
-  <div id="flasks">
-    <button id="quick" aria-label="ポーション"><span></span><b id="flaskCount"></b><strong id="flaskTimer"></strong><kbd>G</kbd></button>
-    <i id="tonicGuard" hidden></i><i id="tonicMight" hidden></i>
-  </div>
-  <div id="tonicWheel" hidden><section><b id="wheelName"></b><small id="wheelEffect"></small></section></div>
-  <div class="loc">
-    <div><span data-icon="pin"></span><b id="realm">琥珀の入り江</b><span id="flight" hidden>飛行中</span></div>
-    <div id="coords"></div>
-  </div>
   <div class="inventory">
+    <div id="supply" hidden>
+      <div id="health" role="meter" aria-label="体力" aria-valuemin="0" aria-valuemax="100"><i data-icon="heart"></i><b></b></div>
+      <div id="food" role="meter" aria-label="満腹度" aria-valuemin="0" aria-valuemax="100"><i data-icon="fruit"></i><b></b></div>
+      <div id="air" role="meter" aria-label="酸素" aria-valuemin="0" aria-valuemax="12" hidden>息<b></b></div>
+    </div>
     <div id="selected"></div>
-    <div id="vitals">
-      <div class="gauge ruby" role="meter" aria-label="体力" aria-valuemin="0" aria-valuemax="100">
-        <div class="reading"><span id="hpNo"></span><span class="rubyArt"></span><span class="maxNo"></span></div>
-        <div class="trackFrame"><i><b id="wound"></b><b id="health"></b></i></div>
-      </div>
-      <div class="gauge azure" role="meter" aria-label="星力" aria-valuemin="0" aria-valuemax="100">
-        <div class="reading"><span id="mpNo"></span><span class="azureArt"></span><span class="maxNo"></span></div>
-        <div class="trackFrame"><i><b id="mana"></b></i></div>
-      </div>
-      <div id="xpTrack" role="meter" aria-label="次のレベルまでの経験値" aria-valuemin="0" aria-valuemax="100"><b></b></div>
-      <button id="badge" aria-label="レベルと装備" data-tip="装備 (I)"><span id="level"></span></button>
-    </div>
-    <div class="rack">
-      <div id="bar" aria-label="ブロックの選択"></div>
-      <button id="equip" aria-label="装備の切り替え"><span class="digit">X</span></button>
-    </div>
+    <div id="bar" aria-label="ブロックの選択"></div>
   </div>
   <div class="shortcuts">
-    <button id="armory"><kbd>I</kbd>装備</button>
     <button id="materials"><kbd>E</kbd>ブロック</button>
     <button id="help"><kbd>H</kbd>操作</button>
   </div>
@@ -127,92 +65,39 @@
   </div>
 </div>
 <dialog id="choice" aria-labelledby="choiceTitle" aria-describedby="choiceInfo">
-  <span data-icon="crest"></span><h2 id="choiceTitle"></h2>
+<h2 id="choiceTitle"></h2>
   <p id="choiceInfo"></p>
   <div><button id="choiceNo">キャンセル</button><button id="choiceYes">決定</button></div>
 </dialog>
-<div id="controlHint" hidden aria-hidden="true"></div>
+
 <div id="toast" role="status"></div>
 <div id="shade" hidden>
   <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
-    <header><div class="menuHeading"><span id="pageSigil"></span><h1 id="panelTitle"></h1><span id="pageEnglish"></span></div><section id="menuMeta"><b></b><span></span></section><button id="close" aria-label="閉じる" data-icon="close"></button></header>
+    <header><div class="menuHeading"><h1 id="panelTitle"></h1></div><button id="close" aria-label="閉じる" data-icon="close"></button></header>
     <nav aria-label="メニュー切替">
       <button data-tab="settings"><i data-icon="settings"></i><span>設定</span></button>
-      <button data-tab="journey"><i data-icon="journey"></i><span>冒険</span></button>
-      <button data-tab="items"><i data-icon="kit"></i><span>装備</span></button>
-      <button data-tab="alchemy"><i data-icon="flask"></i><span>調合</span></button>
+      <button data-tab="journey"><i data-icon="journey"></i><span>ワールド</span></button>
       <button data-tab="blocks"><i data-icon="cube"></i><span>ブロック</span></button>
       <button data-tab="online"><i data-icon="party"></i><span>マルチ</span></button>
       <button data-tab="keys"><i data-icon="keys"></i><span>操作</span></button>
     </nav>
-    <div data-page="items" hidden>
-      <div id="armoryGrid" aria-label="職業一覧"></div>
-      <div id="forge">
-        <section id="details">
-          <div class="itemHero">
-            <div class="itemArt"></div>
-            <div class="itemTitle"><small id="itemType"></small><h2 id="itemName"></h2><strong id="itemDamage"></strong>
-              <button id="inspectGear" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>3Dで試着</button>
-            </div>
-          </div>
-          <div id="trait"></div>
-          <h3 id="techniques"></h3>
-          <div id="spellRule"><i></i><div><strong></strong><span></span></div></div>
-          <p id="itemInfo"></p>
-          <button id="wear"></button>
-        </section>
-        <section id="collection">
-          <div class="row"><h3>素材を選択</h3><strong id="credits"></strong></div>
-          <div id="matGrid" aria-label="素材一覧"></div>
-          <div class="row" id="oreSource"><span id="dropHint"></span><button id="trade"></button></div>
-        </section>
-      </div>
-      <p id="rankInfo"></p>
-    </div>
     <div data-page="journey" hidden>
-      <div class="row"><span>モード</span><div id="modes" class="group"><button data-mode="free"><strong>クリエイティブ</strong><small>自由な建築</small></button><button data-mode="survival"><strong>サバイバル</strong><small>採集と暮らし</small></button><button data-mode="story"><strong>アドベンチャー</strong><small>遠征とボス戦</small></button></div></div>
+      <div class="modes">
+        <button data-mode="creative"><b>クリエイティブ</b><span>空を飛び、無制限のブロックで建築。</span></button>
+        <button data-mode="survival"><b>サバイバル</b><span>素材を集め、食料を確保して暮らす。</span></button>
+      </div>
       <p id="modeInfo"></p>
-      <div id="quests">
-        <small id="questLabel">EMBER CALDERA</small>
-        <h2 id="questTitle">熔星のカルデラ</h2>
-        <p id="questInfo"></p>
-        <button id="travel"></button><button id="replay" hidden>遺跡を再び巡る</button><button id="retry" hidden>星竜に再挑戦</button>
-        <button id="abandon" hidden>試練を終了</button>
-        <section id="trials" hidden>
-          <h3>星環の試練</h3>
-          <p>番人と星竜が強くなる3段階の遠征。ミナに報告するまでの最短記録に挑もう。踏破すると次の試練が開き、報酬も増えます。</p>
-          <div><button data-tier="1"><b></b><small></small></button><button data-tier="2"><b></b><small></small></button><button data-tier="3"><b></b><small></small></button></div>
-        </section>
-      </div>
-      <div id="recipes" hidden>
-        <h3>クラフト <small id="crafted" role="status"></small></h3>
-        <button data-recipe="planks"><span>木板 × 4</span><small></small></button>
-        <button data-recipe="meal"><span>携帯食 × 1</span><small></small></button>
-        <button data-recipe="focus"><span>武器スペルの強化</span><small></small></button>
-        <small>岩は花崗岩と玄武岩を合わせて使えます。</small>
-        <button id="eat"><span>携帯食を食べる</span><small></small></button>
-      </div>
-    </div>
-    <div data-page="alchemy" id="alchemy" hidden>
-      <div class="shelfCaption"><h2>ポーション</h2><strong id="dewTotal"></strong></div>
-      <div id="flaskShelf" role="group" aria-label="ポーションの種類"></div>
-      <div id="flaskDetail">
-        <div id="flaskArt"></div>
-        <div>
-          <small>ALCHEMY</small><h2 id="flaskName"></h2><p id="flaskTip"></p>
-          <div id="flaskActions">
-            <button id="flaskBrew"></button>
-            <button id="flaskChoose"></button>
-            <button id="flaskDrink"></button>
-          </div>
-          <p id="flaskRule"></p>
-        </div>
-      </div>
-      <div id="flaskHelp"><b>クイック枠</b><span>G か瓶をタップで使用。長押しして方向を選び、離すと変更。</span><span>再使用まで 5 秒</span></div>
+      <section id="recipes" hidden>
+        <h3>クラフトと食事</h3>
+        <button data-recipe="planks">木板 × 4<small></small></button>
+        <button id="eat">リンゴを食べる<small></small></button>
+        <p>木の葉を採集すると、時々リンゴが手に入ります。</p>
+        <p id="crafted" role="status"></p>
+      </section>
     </div>
     <div data-page="online" hidden>
       <div id="roomBanner"><span data-icon="party"></span><div><small id="partyMode">AERIS　 /　 CO-OP</small><h2 id="roomTitle">ワールドを共有</h2></div></div>
-      <p id="connection" role="status">最大4人で一緒に冒険。ホストが退出すると解散します。</p>
+      <p id="connection" role="status">最大4人で一緒に建築。ホストが退出すると解散します。</p>
       <section id="lobby">
         <div id="offerRoom">
           <label><input type="checkbox" id="listed"> 公開一覧に載せる（参加は承認制）</label>
@@ -249,45 +134,30 @@
       <div class="row"><span>画質</span><div id="quality" class="group"><button data-value="low">軽量</button><button data-value="auto">自動</button><button data-value="high">高画質</button></div></div>
       <div class="row"><label for="sens">視点の感度</label><div class="flex"><input type="range" id="sens" min=".2" max="2.5" step=".1"><output for="sens" id="sensLabel"></output></div></div>
       <div class="row"><span>サウンド</span><button id="audioToggle" class="switch" role="switch" aria-label="サウンド"></button></div>
-      <div class="row"><span>探索・戦闘の音楽</span><button id="musicToggle" class="switch" role="switch" aria-label="探索・戦闘の音楽"></button></div>
-      <div class="row"><span>戦闘時のカメラ演出</span><button id="impactToggle" class="switch" role="switch" aria-label="戦闘時のカメラ演出"></button></div>
+      <div class="row"><span>音楽</span><button id="musicToggle" class="switch" role="switch" aria-label="音楽"></button></div>
+      <div class="row"><span>画面演出</span><button id="impactToggle" class="switch" role="switch" aria-label="画面演出"></button></div>
       <div class="row"><span>FPS を表示</span><button id="statsToggle" class="switch" role="switch" aria-label="FPS を表示"></button></div>
       <div class="row"><span>ワールド</span><div class="group"><button id="backup">書き出す</button><button id="loadSave">読み込む</button></div><input hidden id="readSave" type="file" accept=".json,application/json"></div>
-      <div class="row"><button class="textButton" id="home"><span data-icon="home"></span>出発地点に戻る</button><span id="saved"></span></div>
+      <div class="row"><span id="saved"></span></div>
     </div>
     <div data-page="blocks" hidden>
       <p>スロット <strong id="slotNo"></strong> に入れるブロックを選択</p>
       <div id="palette"></div>
     </div>
     <div data-page="keys" hidden>
-      <div class="sectionCap">操作ガイド</div>
-      <section id="padGuide"><i data-icon="keys"></i><div><b>ゲームパッド</b><p>左スティックで移動、右スティックで視点、Aでジャンプ、Bで回避、Xで会話・持ち替え、Yで奥義。LTで注目、RTで攻撃・採集、LBで技、RBでスペル・設置。十字キーの左右で職業やブロックを切り替え、上でポーション、下で装備を開きます。</p></div></section>
-      <div class="keyGrid">
-        <div><kbd>Q</kbd>職業スキル</div><div><kbd>U</kbd>奥義</div>
-        <div><kbd>Shift</kbd>回避・長押しで走る</div><div><kbd>L</kbd>ロックオン</div>
-        <div><kbd>Tab</kbd>転職・4ヒットで交代追撃</div><div><kbd>N</kbd>話す・調べる</div>
-        <div><kbd>1 〜 6</kbd>遺跡で職業を選ぶ</div><div><kbd>ホイール</kbd>職業・ブロックの切替</div>
-        <div><kbd>P</kbd>マルチプレイ</div><div><kbd>Space ×2</kbd>空中ジャンプ</div>
-        <div><kbd>K</kbd>仲間に集合を呼びかける</div>
-        <div><kbd>V</kbd>視点切替</div><div><kbd>J</kbd>冒険・クラフト</div>
-        <div><kbd>R</kbd>異世界を往復</div><div><kbd>B</kbd>食べる</div>
-        <div><kbd>I</kbd>装備一覧</div><div><kbd>X / 9</kbd>装備を持つ・しまう</div>
-        <div><kbd>右クリック</kbd>武器スペル</div><div><kbd>G</kbd>薬を使用・長押しで選択</div><div><kbd>O</kbd>ポーションの調合</div><div><kbd>F2</kbd>HUDを切り替える</div><div><kbd>左クリック</kbd>装備で攻撃</div>
-        <div><kbd>W A S D</kbd>移動</div><div><kbd>空中攻撃</kbd>急降下（近接職）</div>
-        <div><kbd>Space</kbd>ジャンプ・上昇</div><div><kbd>Q</kbd>下降・潜水</div>
-        <div><kbd>F</kbd>飛行の切り替え</div><div><kbd>1 – 8</kbd>スロット選択</div>
-        <div><kbd>左クリック</kbd>採集（ブロック選択時）</div><div><kbd>右クリック</kbd>ブロックを置く</div>
-        <div><kbd>中クリック</kbd>ブロックを取得</div><div><kbd>E</kbd>ブロック一覧</div>
-        <div><kbd>Z</kbd>元に戻す</div><div><kbd>Y</kbd>やり直す</div>
-        <div><kbd>T</kbd>時間帯</div><div><kbd>M</kbd>消音</div>
-        <div><kbd>G</kbd>画面表示の切り替え</div><div><kbd>Esc</kbd>一時停止</div>
-      </div>
-      <p class="desktopNote">マウスで視点を動かし、中央の照準で狙います。マウスを固定できない場合はドラッグで見回せます。</p>
-      <p class="touchNote">左スティックで移動、スワイプで見回します。中央のレベル章から装備を選び、画面タップで攻撃。照準・羽・斬光・星のボタンでロックオン、回避、スキル、奥義を使えます。下のブロックを選ぶとタップで採集、立方体で設置できます。目で視点、左上の冒険でモード変更。武器紋で固有スペル、瓶のタップでポーションを使います。長押しすると4方向の選択が開きます。果実で食事、矢印でジャンプや潜水ができます。</p>
-      <p>装備を持って攻撃を続けると4連撃。回避は移動方向へ、静止中は後ろへ跳びます。攻撃の直前に避けてすぐ攻撃すると反撃。命中で奥義がたまり、体勢を崩した敵には大ダメージ。</p>
-      <p>道の結晶に近づくと素材を入手。装備画面で職業・素材を選んで鍛造します。アドベンチャーは遺跡の保護区域です。ミナに話して出発しましょう。</p>
-      <p>赤は体力、青は技と武器スペルに使う星力です。星力は時間の経過や剣の命中で回復します。入り江の灯霊は、こちらから攻撃すると反撃してきます。</p>
-      <p>クリエイティブでは飛行と編集の取り消しが使えます。サバイバルでは集めた素材を使って建築します。高所や溶岩、水中での息切れに注意。正面視点でブロックを操作すると背面に戻ります。</p>
+      <h3>キーボードとマウス</h3>
+      <dl class="keyGrid">
+        <dt>W A S D ・ Shift</dt><dd>移動・走る</dd>
+        <dt>Space ・ Q</dt><dd>ジャンプ／上昇・下降</dd>
+        <dt>F ・ V</dt><dd>飛行切替（クリエイティブ）・視点切替</dd>
+        <dt>左・右・中央クリック</dt><dd>採集・設置・狙ったブロックを選択</dd>
+        <dt>1–8 ・ ホイール</dt><dd>ブロック切替</dd>
+        <dt>E ・ J ・ B</dt><dd>ブロック一覧・ワールドとクラフト・食事</dd>
+        <dt>P ・ Esc</dt><dd>マルチプレイ・設定</dd>
+        <dt>T ・ M ・ F2</dt><dd>時間帯・音声・画面表示</dd>
+      </dl>
+      <h3>タッチ</h3><p>左スティックで移動。画面をドラッグして見回し、タップで採集、右の立方体で設置します。左上のワールドボタンからモードを変更できます。</p>
+      <h3>ゲームパッド</h3><p>左スティックで移動、右で視点。A でジャンプ、LT で飛行、LB で下降。RT で採集、RB で設置、X でブロックを選択。十字キー左右で切替、下で一覧、上で食事。左右のスティック押し込みで走行・視点切替。表示ボタンでワールド、メニューで設定を開きます。</p>
     </div>
     <footer id="menuFoot">
       <div id="menuControls"><span><kbd>← →</kbd> 移動</span><span><kbd>Enter</kbd> 決定</span><span><kbd>Esc</kbd> 戻る</span></div>
@@ -296,40 +166,6 @@
     </footer>
   </section>
 </div>
-<section id="fitting" role="dialog" aria-modal="true" aria-labelledby="tryTitle" hidden>
-  <div id="turntable" tabindex="0" role="group" aria-label="キャラクター。ドラッグまたは矢印キーで回転、ホイールで拡大"></div>
-  <header>
-    <button id="lookBack" data-tip="装備画面に戻る (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>装備画面へ</button>
-    <b>試着室</b>
-    <div>
-      <button id="fitSpin" aria-label="自動回転" aria-pressed="false">回転</button>
-      <button id="fitSpeed" aria-label="再生速度を切り替え">1×</button>
-      <button id="fitPause" aria-label="モーションを停止" aria-pressed="false">停止</button>
-    </div>
-  </header>
-  <nav id="outfits" aria-label="試着する職業"></nav>
-  <aside id="fitInfo">
-    <div id="fitLabel" aria-live="polite"><small id="fitJob"></small><h2 id="tryTitle"></h2><span id="fitTrait"></span></div>
-    <div id="fitPicker">
-      <button id="previousOre" aria-label="前の素材">‹</button>
-      <button id="fitAll" aria-haspopup="dialog" data-tip="素材を一覧から選択"><span><b id="fitOre"></b><small id="fitIndex"></small></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 6 5 5 5-5"/></svg></button>
-      <button id="nextOre" aria-label="次の素材">›</button>
-    </div>
-    <div id="fitStones" aria-label="試着する素材"></div>
-    <p id="fitHint">ドラッグで回転<br>ホイールで拡大・縮小</p>
-  </aside>
-  <dialog id="stoneDialog" aria-labelledby="stoneTitle">
-    <div><b id="stoneTitle">素材を選択</b><button id="stoneBack" aria-label="閉じる">×</button></div>
-  </dialog>
-  <footer>
-    <div id="fitMotion"></div>
-    <div id="fitClips" aria-label="モーションを試す">
-      <button data-clip="idle">構え</button><button data-clip="attack">連撃</button>
-      <button data-clip="skill">職業技</button><button data-clip="spell">スペル</button><button data-clip="burst">奥義</button>
-    </div>
-    <div id="fitLine"><i></i></div>
-  </footer>
-</section>
 <div id="fallen" hidden role="dialog" aria-modal="true" aria-labelledby="cause">
   <section><small>AERIS　 /　 SURVIVAL</small><h2 id="cause"></h2><p>手持ちの素材はそのまま残ります。</p><button id="respawn">入り江で復活</button></section>
 </div>

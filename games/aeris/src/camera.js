@@ -1,11 +1,8 @@
 // Keep the sight ray parallel to the view while moving it over the shoulder.
 // The camera and interaction ray share the same obstacle-limited offset.
-export function cameraPose(p,cast=0,job=0){
+export function cameraPose(p){
   const {world}=p,front=p.camera===2
-  // Cast framing changes the camera only. Collision checks still traverse
-  // every part of the camera boom, and input/target angles remain untouched.
-  const yaw=p.yaw+(cast?[.43,-.42,.61,-.38,.46,.68][job]*cast:0)
-  const pitch=cast?Math.min(1.21,Math.max(-1.21,p.pitch+cast*[.16,.19,.13,.23,-.09,.18][job])):p.pitch
+  const {yaw,pitch}=p
   const sin=Math.sin(yaw),cos=Math.cos(yaw),up=Math.sin(pitch),flat=Math.cos(pitch)
   const dx=-sin*flat,dy=up,dz=-cos*flat
   const eye=p.eyeY
@@ -19,8 +16,8 @@ export function cameraPose(p,cast=0,job=0){
     }
     return false
   }
-  const reach=front?3.05:4.85-1.05*cast
-  const shoulder=(p.portrait?.62:.93)-.68*cast,lift=.42-.68*cast
+  const reach=front?3.05:4.85
+  const shoulder=p.portrait?.62:.93,lift=.42
   const ox=front?0:shoulder*cos+lift*sin*up,oy=front?-.48:lift*flat,oz=front?0:-shoulder*sin+lift*cos*up
   const length=front?reach:-reach
   const vx=ox+dx*length,vy=oy+(front?-dy:dy)*length,vz=oz+dz*length

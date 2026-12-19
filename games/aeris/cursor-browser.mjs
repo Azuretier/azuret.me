@@ -1,15 +1,15 @@
-import {chromium} from './browser.mjs'
+import {chromium,localGame} from './browser.mjs'
 import assert from 'node:assert/strict'
-import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 const prod=process.argv.includes('--prod')
 const isolated=process.argv.includes('--isolated')
-const url=prod?'https://azuret.me/aeris':pathToFileURL(process.cwd()+'/dist/AERIS.html').href
+const local=prod?null:await localGame(process.env.AERIS_TEST_HTTP==='1')
+const url=prod?'https://azuret.me/aeris':local.url
 const hash=b=>createHash('sha256').update(b).digest('hex')
-const b=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':'chrome'})
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader'],channel:process.argv.includes('--edge')?'msedge':'chrome'})
 const p=await b.newPage({viewport:{width:1440,height:900}})
-p.setDefaultTimeout(9000)
+p.setDefaultTimeout(30000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 try{
@@ -83,4 +83,4 @@ try{
  await p.keyboard.press('Escape')
  await frame.locator('#shade').waitFor()
  assert.deepEqual(errors,[])
-} finally {await p.evaluate(()=>document.exitPointerLock()).catch(()=>{});await b.close()}
+} finally {await p.evaluate(()=>document.exitPointerLock()).catch(()=>{});await b.close();local?.close()}

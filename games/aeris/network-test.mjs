@@ -1,34 +1,31 @@
-import {chromium,firefox} from './browser.mjs'
-import {pathToFileURL} from 'node:url'
+import {chromium,firefox,localGame} from './browser.mjs'
 import assert from 'node:assert/strict'
-import {server} from './network/test-server.mjs'
 import {SIZE,HALF} from './src/world.js'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 const flags=process.argv.slice(2),test=v=>flags.includes('--'+v)
 const live=test('prod')||test('site'),manual=test('manual'),listed=test('public'),mobile=test('phone'),edge=test('edge')
 if(listed&&test('prod'))throw Error('Only test public listings locally')
-const srv=server()
-if(!manual&&!live)await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve))
-const url=manual?pathToFileURL(process.cwd()+'/dist/AERIS.html').href:test('site')?'http://127.0.0.1:38129/aeris':live?'https://azuret.me/aeris':'http://127.0.0.1:'+srv.address().port+'/aeris'
+if(manual&&(listed||test('four')||live))throw Error('Manual mode is for two local players')
+const local=live?null:await localGame(!manual||process.env.AERIS_TEST_HTTP==='1')
+const url=test('site')?'http://127.0.0.1:38129/aeris':live?'https://azuret.me/aeris':local.url
 const key='aeris:amber-cove:1'
 const browser=await chromium.launch({channel:edge?'msedge':'chrome',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
 const pages=[],errors=[]
 let fox
 const hash=data=>createHash('sha256').update(data).digest('hex')
-const save={sound:false,quality:'low',camera:1,edits:[[546104,8]],mastery:[232,0,0],victories:[false,false,false]}
+const save={sound:false,quality:'low',camera:1,edits:[[546104,8]]}
 if(test('fall')){
   save.survival=true
-  save.mastery[1]=232
   save.wild=Array.from({length:8},(_,i)=>[(((13+i)*SIZE+27+HALF)*SIZE+HALF),9])
 }
-const visiting={sound:false,quality:'low',camera:0,survival:true,food:68,hp:41,mastery:[0,115,0],wild:[[546104,7]]}
+const visiting={sound:false,quality:'low',camera:0,survival:true,food:68,hp:41,wild:[[546104,7]]}
 async function boot(index,fragment=''){
   const phone=mobile&&index>0
   const mix=index===0?test('firefox-host'):test('firefox-guest')
   if(mix&&!fox)fox=await firefox.launch({headless:true})
   const p=await (mix?fox:browser).newPage({viewport:phone?{width:390,height:844}:{width:1140,height:718},hasTouch:phone,isMobile:phone&&!mix})
-  p.setDefaultTimeout(18000)
+  p.setDefaultTimeout(30000)
   p.on('pageerror',e=>{errors.push(e.message);console.log('error',e.stack?.slice(0,500))})
   p.on('response',r=>{if(r.url().endsWith('api/aeris')&&!r.ok())console.warn('API error',r.status())})
   p.on('console',m=>{if(m.type()==='error'&&/THREE|WebGL|Uncaught/i.test(m.text()))errors.push(m.text().slice(0,260))})
@@ -60,6 +57,10 @@ try{
   let g
   if(manual){
     g=await boot(1)
+    for(const peer of [h,g]){
+      if(!await peer.f.locator('#direct').evaluate(el=>el.open))await peer.click('#direct summary')
+      await peer.f.check('#lanOnly')
+    }
     await g.click('#makeOffer')
     await g.f.waitForFunction(()=>document.querySelector('#signal').value.startsWith('AERIS-'))
     const offer=await g.f.inputValue('#signal')
@@ -87,10 +88,10 @@ try{
       await g.click('#joinRoom')
     }
   }
-  await g.f.waitForFunction(()=>document.querySelector('#connection').textContent.includes('参加中です'))
+  await g.f.waitForFunction(()=>/参加中です|直接接続できません/.test(document.querySelector('#connection').textContent))
+  assert.match(await g.text('#connection'),/参加中です/)
   await h.f.locator('#members button').waitFor()
   console.log('WebRTC connected',manual,live,listed)
-  assert.equal(await g.text('#realm'),'琥珀の入り江')
   const before=await g.data()
   assert.deepEqual(before,visiting)
   await h.shot('roster')
@@ -116,11 +117,9 @@ try{
   await g.shot('guest')
   assert.equal(await g.f.locator('.ally').count(),1)
   assert.equal(await h.f.locator('.ally').count(),1)
-  if(mobile)await g.click('#rally')
-  else await g.press('k')
-  await h.f.locator('#meet').waitFor()
-  assert.match(await h.text('#meet'),/旅人 2/)
-  assert.equal(await g.f.locator('#level').getAttribute('data-value'),'3')
+  assert.equal(await h.f.locator('.ally').textContent(),'旅人 2')
+  assert.equal(await g.f.locator('.ally').textContent(),'ホスト')
+  assert.equal(await g.f.locator('#realm').textContent(),'琥珀の入り江')
   if(test('edits')){
     await g.press('Digit8')
     await g.f.evaluate(async()=>{
@@ -158,18 +157,13 @@ try{
     for(const {f} of pages)assert.equal(await f.locator('.ally').count(),3)
     console.log('Four seats connected')
   }
-  await g.press('Tab')
-  await g.wait(950)
-  const title=await h.f.locator('.ally span').first().textContent()
-  console.log('Guest visible as',title)
-  assert.match(title,/影使い/)
   if(test('fall')){
-    const hp=x=>x.f.locator('.ruby').getAttribute('aria-valuenow')
+    const hp=x=>x.f.locator('#health').getAttribute('aria-valuenow')
     assert.equal(await hp(g),'100')
     await g.p.keyboard.down('w')
     await g.wait(485)
     await g.p.keyboard.up('w')
-    await g.f.waitForFunction(()=>Number(document.querySelector('.ruby').getAttribute('aria-valuenow'))<90)
+    await g.f.waitForFunction(()=>Number(document.querySelector('#health').getAttribute('aria-valuenow'))<90)
     const remaining=Number(await hp(g))
     assert.ok(remaining>40&&remaining<90)
     assert.equal(await hp(h),'100')
@@ -178,94 +172,31 @@ try{
     assert.equal(Number(await hp(g)),remaining)
     console.log('Guest survival landing PASS',remaining,'host HP',await hp(h))
   }
-  await h.press('r')
-  await g.f.waitForFunction(()=>document.querySelector('#realm').textContent==='熔星のカルデラ')
-  // Different renderers compile the realm shaders at different speeds.
-  // Track the moving dragon instead of simply firing north from spawn.
-  await g.f.waitForFunction(()=>parseInt(document.querySelector('#bossHP').textContent)>0)
-  if(mobile)await g.click('[data-move=lock]')
-  else await g.press('l')
-  await g.f.locator('#aimMark').waitFor()
-  await g.wait(460)
-  await g.shot('boss')
-  if(mobile)await g.click('[data-move=spell]')
-  else await g.p.mouse.click(550,350,{button:'right'})
-  await h.f.waitForFunction(()=>parseInt(document.querySelector('#bossHP').textContent)<240)
-  await g.wait(1120)
-  assert.ok(await g.f.locator('[data-move=spell] b').textContent(),'Spell cooldown')
-  console.log('Boss HP',await h.text('#bossHP'),await g.text('#bossHP'))
-  assert.equal(await h.text('#bossHP'),await g.text('#bossHP'))
-  assert.ok(parseInt(await h.text('#bossHP'))<240)
-  await h.press('r')
-  await g.f.waitForFunction(()=>document.querySelector('#realm').textContent==='琥珀の入り江')
-  assert.deepEqual(await g.data(),before)
-  if(test('story')){
+  // Only the host changes worlds. All seats should follow both transfers
+  // and the survival inventory must remain private to the visiting player.
+  const first=!!save.survival
+  for(const survival of [!first,first]){
     await h.press('j')
-    await h.click('[data-mode=story]')
+    await h.click(survival?'[data-mode=survival]':'[data-mode=creative]')
     await h.click('#resume')
-    await g.f.waitForFunction(()=>document.querySelector('#realm').textContent==='星環の遺跡')
-    await g.f.locator('#talk').waitFor()
-    if(test('fitting')){
-      await h.press('i')
-      await h.click('#inspectGear')
-      await h.click('[data-fit-job=hammer]')
-      await h.click('[data-clip=burst]')
-      await h.f.locator('#fitting[data-motion=burst]').waitFor()
-    }
-    if(mobile)await g.click('#talk')
-    else await g.press('n')
-    const questVisible=({f})=>f.waitForFunction(()=>document.querySelector('#questNow').textContent.includes('三つ'))
-    // While fitting, the host does not draw the world HUD. Confirm that the
-    // guest's change reached the host save before returning to normal play.
-    await Promise.all(pages.slice(1).map(questVisible))
-    await h.f.waitForFunction(k=>{
-      const kit=JSON.parse(localStorage.getItem(k)).kits?.[2]
-      return kit?.quest===1&&kit.bag[6]===2
-    },key)
-    if(test('fitting')){
-      assert.ok(await h.f.locator('#fitting').isVisible())
-      await h.click('#lookBack')
-      await h.click('#resume')
-      await h.wait(650)
-      assert.doesNotMatch(await h.text('#selected'),/ハンマー/)
-      console.log('Host preview keeps guest actions live and equipped gear intact')
-    }
-    await questVisible(h)
-    await h.wait(680)
-    assert.equal((await h.data()).kits[2].bag[6],2)
-    if(test('alchemy')){
-      const stock=(await h.data()).satchels[2]
-      await g.press('o')
-      await g.click('[data-flask="3"]')
-      await g.click('#flaskBrew')
-      await g.f.waitForFunction(()=>document.querySelector('[data-flask="3"] small').textContent==='× 2')
-      await g.click('#flaskChoose')
-      await g.f.locator('[data-flask="3"].belt').waitFor()
-      await g.click('#flaskDrink')
-      await g.f.waitForFunction(()=>document.querySelector('[data-flask="3"] small').textContent==='× 1')
-      await g.click('#resume')
-      await g.f.locator('#tonicMight').waitFor()
-      await g.wait(580)
-      assert.deepEqual((await h.data()).satchels[2],stock)
-      assert.equal(await g.text('#flaskCount'),'1')
-      console.log('Host validated guest potion brewing, equip, use and independent stock')
-    }
-    await h.shot('party-story')
-    assert.deepEqual(await g.data(),before)
-    console.log('Guest initiation of shared quest and party marker PASS')
+    await Promise.all(pages.map(({f})=>f.waitForFunction(({mode,count})=>
+      document.body.classList.contains('survival')===mode&&document.querySelectorAll('.ally').length===count,
+      {mode:survival,count:pages.length-1})))
+    for(const guest of pages.slice(1))assert.deepEqual(await guest.data(),visiting)
   }
+  console.log('Host world changes and visiting save isolation PASS')
   await g.press('p')
   await g.click('#disconnect')
   await g.wait(710)
   assert.ok((await g.f.locator('body').getAttribute('class')).includes('survival'))
   const after=await g.data()
-  for(const prop of ['food','hp','survival','wild','mastery'])assert.deepEqual(after[prop],before[prop])
+  assert.deepEqual(after,before)
   await h.press('p')
   if(!manual)await h.click('#disconnect')
   else assert.ok(await h.f.locator('#disconnect').isHidden())
   await h.wait(860)
   assert.deepEqual(errors,[])
-  console.log('Travel, co-op damage, guest save isolation and leave PASS')
+  console.log('Leaving restores the guest world PASS')
 }catch(e){
   for(const [i,x] of pages.entries()){
     try{console.warn(i,await x.f.locator('#connection').textContent(),await x.f.locator('#roomTitle').textContent())
@@ -274,5 +205,5 @@ try{
   throw e
 }finally{
   for(const x of pages)try{await x.f.evaluate(()=>document.getElementById('disconnect')?.click())}catch{}
-  await fox?.close();await browser.close();srv.close()
+  await fox?.close();await browser.close();local?.close()
 }

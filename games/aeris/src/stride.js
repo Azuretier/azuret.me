@@ -1,5 +1,3 @@
-import {Quaternion} from 'three'
-
 const tau=Math.PI*2
 const upper=10.32,shin=7.42,sole=2.26,reach=upper+shin
 const sat=x=>Math.max(0,Math.min(1,x))
@@ -36,8 +34,7 @@ export class Stride{
   constructor(){
     this.turn=0;this.sign=1
     this.x=this.y=this.z=0
-    this.weight=this.land=this.fall=this.rise=this.twist=0
-    this.airtime=0
+    this.weight=this.land=this.fall=this.rise=0
   }
   update(avatar,p,dt,first){
     const speed=Math.min(8,p.speed),rate=cadence(speed)
@@ -61,9 +58,6 @@ export class Stride{
     this.turn+=(goal*active-this.turn)*k
     this.weight+=(active-this.weight)*k
     const inAir=!p.grounded&&!p.flying&&p.world.sea-p.y<=1
-    this.airtime=inAir?this.airtime+dt:0
-    const extra=inAir&&(p.airJump===false||p.remote&&this.airtime>.32&&vy>3)
-    this.twist+=((extra?1:0)-this.twist)*k
     this.rise+=(Math.min(1,Math.max(-1,vy/9))-this.rise)*k
     if(first||dt===0)this.land=this.fall=0
     else if(inAir)this.fall=Math.max(0,-vy)
@@ -77,27 +71,21 @@ export class Stride{
       this.extent=this.sign*speed*32*this.duty/rate
     }
   }
-  pose(avatar,q){
+  pose(avatar){
     const {hips,chest,head,limbs}=avatar
-    const free=1-(q?.hold||0)
-    const air=avatar.air*free
+    const air=avatar.air
     if(air>.001){
       const tuck=sat((this.rise+.73)*.86)
-      const coil=this.twist*tuck*air
-      hips.rotation.y+=.82*coil
-      hips.rotation.z-=.19*coil
       chest.rotation.x-=(.22*this.rise+.13*tuck)*air
-      chest.rotation.y-=.53*coil
-      head.rotation.y-=.29*coil
       head.rotation.x+=.15*air*this.rise
       for(const {s,thigh,knee,ankle,arm} of limbs){
-        thigh.rotation.x+=air*((s===1?.53:.25)*tuck-.18)+coil*.27
-        knee.rotation.x-=air*(.52*tuck-.21)+coil*.23
+        thigh.rotation.x+=air*((s===1?.53:.25)*tuck-.18)
+        knee.rotation.x-=air*(.52*tuck-.21)
         ankle.rotation.x+=air*(.09+.21*this.rise)
         if(s<0)arm.rotation.z-=air*(.38-.21*this.rise)
       }
     }
-    const weight=this.weight*free
+    const weight=this.weight
     if(weight<.001&&!this.land)return
     const twist=(this.turn-hips.rotation.y*.84)*weight
     hips.rotation.y+=twist
@@ -108,7 +96,7 @@ export class Stride{
     head.rotation.z-=lean*.75
     const duty=this.duty||.5,extent=this.extent||0,pace=avatar.run
     const cycle=avatar.step/tau+.5*duty
-    const landing=this.land*free
+    const landing=this.land
     const amount=Math.max(weight,landing)
     let drop=reach-.67-1.62*pace+Math.cos(2*avatar.step)*.79*pace-2.6*landing
     for(const leg of limbs){
@@ -121,35 +109,5 @@ export class Stride{
     hips.position.y+=(drop+sole-hips.position.y)*amount
     chest.rotation.x-=.15*landing
     for(const leg of limbs)legPose(leg,drop,amount)
-  }
-}
-
-// Save only the last displayed joint rotations when an action is cancelled
-// or chained. No pose history is needed on regular animation frames.
-export class Transition{
-  constructor(avatar){
-    this.joints=[avatar.hips,avatar.chest,avatar.head,avatar.grip,...avatar.ribbon,...avatar.coat]
-    for(const leg of avatar.limbs)this.joints.push(leg.arm,leg.elbow,leg.thigh,leg.knee,leg.ankle)
-    this.source=this.joints.map(()=>new Quaternion())
-    this.duration=this.left=0
-  }
-  start(p,avatar,dt,first){
-    const m=p.motion
-    const changed=m?.type!==this.type||m?.job!==this.job||m?.step!==this.step||
-      p.equipment!==this.gear||m&&m.t<this.time-.14
-    if(first||dt===0||dt>.11)this.left=0
-    else if(changed){
-      for(let i=0;i<this.joints.length;i++)this.source[i].copy(this.joints[i].quaternion)
-      this.height=avatar.hips.position.y
-      this.duration=this.left=m?Math.min(.092,m.duration*(m.frames?.[0]??.17)*.81):.092
-    }
-    this.type=m?.type;this.job=m?.job;this.time=m?.t;this.step=m?.step;this.gear=p.equipment
-  }
-  apply(avatar,dt){
-    if(this.left<=0)return
-    this.left=Math.max(0,this.left-dt)
-    const mix=ease(this.left/this.duration)
-    for(let i=0;i<this.joints.length;i++)this.joints[i].quaternion.slerp(this.source[i],mix)
-    avatar.hips.position.y+=(this.height-avatar.hips.position.y)*mix
   }
 }

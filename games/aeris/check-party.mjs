@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group,PerspectiveCamera} from 'three'
+import {Journey} from './src/journey.js'
+import {pose,validPose} from './src/peer.js'
+import {VERSION} from './src/link.js'
+import {mapChunk,applyStats,loadProgress} from './src/sync.js'
+import {SIZE,HEIGHT,HALF} from './src/world.js'
+
+// Exercise the same ordered packet handlers as WebRTC, without a signalling server.
+globalThis.location={protocol:'http:'}
+globalThis.window=globalThis
+globalThis.addEventListener=()=>{}
+globalThis.innerWidth=800
+globalThis.innerHeight=600
+const element=()=>({append(){},remove(){},replaceChildren(){},style:{},classList:{toggle(){}}})
+globalThis.document={createElement:element,getElementById:element,addEventListener(){}}
+const {Party}=await import('./src/party.js')
+const index=(x,y,z)=>(y*SIZE+z+HALF)*SIZE+x+HALF
+
+function client(survival){
+  const world={spawn:[.5,10,.5],sea:5,height:HEIGHT,half:HALF,edits:new Map(),
+    get(x,y,z){return this.edits.get(index(x,y,z))??(y===9?5:0)}}
+  const view={world,actors:new Group(),camera:new PerspectiveCamera(),setPreset(){}}
+  const player={x:.5,y:10,z:.5,yaw:0,pitch:0,speed:0,grounded:true,flying:false,actionTime:0,
+    reset(){this.y=10},intersectsBlock(){return false}}
+  const state={run:new Journey({survival}),world,view,player,cfg:{preset:0}}
+  let solo
+  const party=new Party({
+    get:()=>state,toast(){},update(){},
+    applyBlock(x,y,z,id){world.edits.set(index(x,y,z),id)},
+    stash(){solo=state.run},
+    restore(){state.run=solo},
+    arrive(run){state.run=run;world.edits=new Map(run.maps[run.index])}
+  })
+  return party
+}
+function join(host,id){
+  const guest=client(false)
+  const server={host:false,live:true,last:performance.now(),send(packet){host.read(seat,structuredClone(packet));return true}}
+  const seat={id,host:true,live:true,last:performance.now(),send(packet){guest.read(server,structuredClone(packet));return true}}
+  guest.lobby.links.add(server)
+  guest.connected(server)
+  host.lobby.links.add(seat)
+  host.connected(seat)
+  return guest
+}
+test('Four players share edits with host approval, separate inventories and per-mode visits',()=>{
+  const host=client(true)
+  host.lobby.state='host'
+  const h=host.ui.get()
+  for(let i=0;i<721;i++)h.world.edits.set(SIZE*SIZE+i,i%17)
+  const guests=[2,3,4].map(id=>join(host,id))
+  assert.equal(host.visitors.length,3)
+  host.tick(.08,1)
+  for(const guest of guests){
+    assert.equal(guest.actor.size,3)
+    assert.deepEqual(guest.ui.get().world.edits,h.world.edits)
+    assert.equal(guest.ui.get().run.survival,true)
+  }
+  const [guest,other]=guests
+  const g=guest.ui.get()
+  guest.server.send(['edit',1,pose(g.player),0,9,-2,0])
+  assert.equal(h.world.get(0,9,-2),5)
+  host.lobby.allow=true
+  host.status()
+  guest.edit(0,9,-2,0)
+  assert.equal(h.world.get(0,9,-2),0)
+  guest.input('planks')
+  host.tick(.08,2)
+  assert.equal(g.run.inventory[7],4)
+  assert.equal(other.ui.get().run.inventory[7],0)
+  assert.equal(h.run.inventory[7],0)
+  host.actor.get(2).nextEdit=0
+  guest.edit(0,9,-2,7)
+  assert.equal(other.ui.get().world.get(0,9,-2),7)
+  host.lobby.schedule=()=>{}
+  for(const survival of [false,true]){
+    h.run.survival=survival
+    host.change()
+    host.tick(.08,3)
+    assert.equal(g.run.survival,survival)
+    assert.equal(g.run.inventory[7],survival?3:0)
+  }
+  guest.disconnected(guest.server)
+  assert.equal(g.run.survival,false)
+  assert.equal(g.run.inventory[7],0)
+  assert.equal(g.view.actors.children.length,0)
+})
+test('Host rejects survival flight, derives visitor fall damage and respawns on death',()=>{
+  const host=client(true)
+  host.lobby.state='host'
+  const guest=join(host,2)
+  const visitor=host.actor.get(2)
+  const p=guest.ui.get().player
+  assert.equal(visitor.accept(pose({...p,flying:true})),false)
+  visitor.run.immune=0
+  for(const y of [14,18,15,12,10])assert.ok(visitor.accept(pose({...p,y,grounded:y===10})))
+  host.tick(.08,1)
+  assert.ok(guest.ui.get().run.hp<80)
+  assert.equal(host.ui.get().run.hp,100)
+  assert.ok(guest.ui.get().run.flash>0)
+  guest.tick(.4,1)
+  assert.equal(guest.ui.get().run.flash,0)
+  visitor.run.hp=0
+  host.tick(.08,2)
+  assert.equal(guest.ui.get().run.hp,100)
+  assert.ok(visitor.ready)
+})
+test('Retired sessions, invalid inventories, positions and out-of-world edits are rejected',()=>{
+  const guest=client(false)
+  guest.guest=true
+  assert.throws(()=>guest.read({},['start',1,VERSION-1,2,0,0,0,false]),/version/)
+  assert.throws(()=>loadProgress(2),/mode/)
+  assert.throws(()=>applyStats(guest.ui.get().run,[100,100,12,1,Array(17).fill(-1)]),/stats/)
+  assert.equal(validPose([NaN,10,0,0,0,0,1,0]),false)
+  assert.throws(()=>mapChunk([0]),/map/)
+  assert.throws(()=>mapChunk([SIZE*SIZE*HEIGHT*32]),/map/)
+  assert.throws(()=>mapChunk([SIZE*SIZE*32+17]),/map/)
+})

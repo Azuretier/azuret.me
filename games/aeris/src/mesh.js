@@ -1,7 +1,5 @@
 import * as T from 'three'
 import {SIZE,HEIGHT,HALF,generate} from './world.js'
-import {generateCaldera} from './caldera.js'
-import {generateRuins} from './ruins.js'
 
 const plane=SIZE*SIZE, side=26, count=SIZE/side
 const offset=(x,y,z)=>(y*SIZE+z+HALF)*SIZE+x+HALF
@@ -105,17 +103,15 @@ function build(world,ix,iz){
 }
 
 export class World{
-  constructor(edits,rift=false,adventure=false){
-    this.rift=rift
-    this.adventure=adventure
-    const data=rift?generateCaldera():adventure?generateRuins():generate()
+  constructor(edits){
+    const data=generate()
     this.blocks=data.blocks
     this.spawn=data.spawn
     this.half=HALF;this.height=HEIGHT;this.sea=5.72
     this.edits=new Map()
     this.chunks=[]
     this.lights=new Set()
-    if(!adventure&&Array.isArray(edits))for(const change of edits){
+    if(Array.isArray(edits))for(const change of edits){
       if(!Array.isArray(change))continue
       const [j,id]=change
       if(!Number.isInteger(j)||j<plane||j>=this.blocks.length||!Number.isInteger(id)||id<0||id>16)continue
@@ -136,11 +132,12 @@ export class World{
     }
   }
   edit(x,y,z,id){
-    if(this.adventure||![x,y,z,id].every(Number.isInteger)||Math.abs(x+.5)>=HALF||Math.abs(z+.5)>=HALF||y<1||y>=HEIGHT||id<0||id>16)return false
+    if(![x,y,z,id].every(Number.isInteger)||Math.abs(x+.5)>=HALF||Math.abs(z+.5)>=HALF||y<1||y>=HEIGHT||id<0||id>16)return false
     const j=offset(x,y,z)
     this.blocks[j]=id;this.edits.set(j,id)
     if(id===8)this.lights.add(j)
     else this.lights.delete(j)
+    if(!this.chunks.length)return true
     const minX=Math.max(0,Math.floor((x+HALF-1)/side)),maxX=Math.min(count-1,Math.floor((x+HALF+1)/side))
     const minZ=Math.max(0,Math.floor((z+HALF-1)/side)),maxZ=Math.min(count-1,Math.floor((z+HALF+1)/side))
     for(let u=minX;u<=maxX;u++)for(let v=minZ;v<=maxZ;v++){
@@ -148,6 +145,7 @@ export class World{
       mesh.geometry.dispose()
       mesh.geometry=build(this,u*side-HALF,v*side-HALF)
     }
+    return true
   }
   lightsNear(p,output){
     const closest=[]

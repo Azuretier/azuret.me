@@ -14,3 +14,13 @@ export const chromium={
     return engine.launch({...options,channel:channel==='chrome'&&bundled?undefined:channel})
   }
 }
+
+// Keep the file build testable when a browser only allows HTTP navigation.
+export async function localGame(http){
+  if(!http)return {url:new URL('./dist/AERIS.html',import.meta.url).href,close(){}}
+  const {server}=await import('./network/test-server.mjs')
+  const srv=server()
+  await new Promise((resolve,reject)=>srv.once('error',reject).listen(0,'127.0.0.1',resolve))
+  srv.unref()
+  return {url:'http://127.0.0.1:'+srv.address().port+'/aeris',close:()=>srv.close()}
+}

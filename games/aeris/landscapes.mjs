@@ -1,37 +1,38 @@
-// Recreate the menu art from the actual playable maps. No remote images.
-import {stage} from './stage.mjs'
-import fs from 'node:fs'
-const {page,finish}=await stage({width:900,height:478})
-const base=process.argv[2]||'src/art'
-fs.mkdirSync(base,{recursive:true})
-try{
-  for(const mode of ['free','survival','story','caldera']){
-    const bytes=await page.evaluate(mode=>{
-      const s=window.__rehearsal
-      const rift=mode==='caldera'
-      s.changeWorld(mode==='survival',rift,s.run,mode==='story')
-      const {player:p,view,run}=s
-      view.setPreset(mode==='free'?1:mode==='survival'?0:mode==='story'?1:0)
-      p.camera=0
-      if(mode==='free'){
-        Object.assign(p,{x:2,y:p.y+6.1,yaw:-.41,pitch:-.41})
-      }else if(mode==='survival'){
-        Object.assign(p,{x:.6,y:p.y+1,yaw:.51,pitch:-.14})
-      }else if(mode==='story'){
-        Object.assign(p,{z:26,y:p.y+1.42,yaw:-.04,pitch:-.045})
-      }else Object.assign(p,{yaw:0,pitch:.141})
-      p.equipment=-1
-      s.encounter.draw(7.3,p)
-      for(let i=0;i<4;i++)view.draw(p,.04,7.3)
-      const cv=document.createElement('canvas')
-      cv.width=rift?508:354;cv.height=rift?270:188
-      const ctx=cv.getContext('2d')
-      ctx.imageSmoothingQuality='high'
-      ctx.drawImage(s.canvas,0,0,cv.width,cv.height)
-      return cv.toDataURL('image/webp',.76).split(',')[1]
-    },mode)
-    const buf=Buffer.from(bytes,'base64')
-    fs.writeFileSync(base+'/'+mode+'.webp',buf)
-    console.log(mode,buf.length)
+// Render the two mode cards and the site preview directly from the playable world.
+import {build} from 'esbuild'
+import {chromium} from './browser.mjs'
+import {writeFileSync} from 'node:fs'
+
+const source=await build({stdin:{contents:`
+  import {World} from './mesh.js'
+  import {Renderer} from './renderer.js'
+  import {Player} from './player.js'
+  import {makeTiles} from './tiles.js'
+  const canvas=document.createElement('canvas')
+  const world=new World()
+  const p=new Player({world,canvas})
+  const view=new Renderer(canvas,world,makeTiles().tex,{preset:0,quality:'high'})
+  window.capture=(mode)=>{
+    p.reset()
+    p.camera=mode==='free'?0:1
+    if(mode==='free')Object.assign(p,{x:2,y:p.y+6.1,yaw:-.41,pitch:-.41})
+    view.setPreset(mode==='free'?1:0)
+    view.draw(p,.04,7.3)
+    const out=document.createElement('canvas')
+    out.width=mode==='site'?960:448
+    out.height=mode==='site'?540:252
+    const ctx=out.getContext('2d')
+    ctx.imageSmoothingQuality='high'
+    ctx.drawImage(canvas,0,0,out.width,out.height)
+    return out.toDataURL(mode==='site'?'image/jpeg':'image/webp',mode==='site'?.94:.83).split(',')[1]
   }
-}finally{await finish()}
+`,resolveDir:process.cwd()+'/src'},bundle:true,write:false})
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+try{
+  const page=await browser.newPage({viewport:{width:960,height:540}})
+  await page.addScriptTag({content:source.outputFiles[0].text})
+  for(const mode of ['free','survival','site']){
+    const data=await page.evaluate(m=>window.capture(m),mode)
+    writeFileSync(mode==='site'?'../../public/art/aeris.jpg':'src/art/'+mode+'.webp',Buffer.from(data,'base64'))
+  }
+}finally{await browser.close()}

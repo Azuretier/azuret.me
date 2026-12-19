@@ -3,12 +3,7 @@ import {screenVS,skyVS,skyFS,terrainVS,terrainFS,shadowVS,shadowFS} from './shad
 import {glowFS,waterFS} from './water.js'
 import {colors} from './tiles.js'
 import {cameraPose} from './camera.js'
-import {sample} from './motion.js'
-import {relics,ores,jobs} from './catalog.js'
 import {Avatar} from './avatar.js'
-import {Afterimage} from './afterimage.js'
-import {Equipment} from './equipment.js'
-import {Starlight} from './star.js'
 
 function noiseTexture(){
   let seed=56321
@@ -60,19 +55,15 @@ export class Renderer{
     this.mirror=target()
     this.glow=target(false)
     const values={
-      uTime:0,uSun:new V(),uDusk:1,uNight:0,uNoise:noiseTexture(),uLow:0,uRift:0,
+      uTime:0,uSun:new V(),uDusk:1,uNight:0,uNoise:noiseTexture(),uLow:0,
       uShadow:this.shadow.depthTexture,uShadowMatrix:new M(),uTexel:new T.Vector2(),
       uLightScreen:new V(),uRes:new T.Vector2(),uRay:new T.Matrix3(),uEye:this.camera.position,
       uLamp:Array.from({length:4},()=>new V(999,999,999)),uAtlas:atlas,uReflect:0,
-      uHand:new V(),uRelic:new V(),uGate:new V(),uSurge:new T.Vector4(0,0,0,0),
       uHit:new V(999,999,999),uScene:this.main.texture,uMirror:this.mirror.texture,
       uDepth:this.main.depthTexture,uGlow:this.glow.texture
     }
     const uniforms=this.u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]))
     this.avatar=new Avatar(this.actors,uniforms)
-    this.echoes=new Afterimage(this.actors)
-    this.equipment=new Equipment(this.actors,uniforms)
-    this.magic=new Starlight(this.actors,uniforms.uRes)
     const mat=(vertexShader,fragmentShader,extra)=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,...extra})
     this.opaque=mat(terrainVS,terrainFS,{side:T.FrontSide})
     this.depthMat=mat(shadowVS,shadowFS,{colorWrite:false,side:T.FrontSide})
@@ -92,7 +83,6 @@ export class Renderer{
     this.avg=0;this.samples=0
   }
   replaceWorld(world){
-    this.echoes.reset()
     const fresh=new T.Group()
     world.createMeshes(fresh,this.opaque)
     this.scene.remove(this.terrain)
@@ -104,11 +94,9 @@ export class Renderer{
     this.invalidate()
   }
   setPreset(index){
-    const hot=this.world.rift
-    this.u.uRift.value=hot?1:0
-    this.u.uSun.value.set(...(hot?[.265,.37,-1]:suns[index])).normalize()
-    this.u.uNight.value=!hot&&index===2?1:0
-    this.u.uDusk.value=!hot&&index===0?1:0
+    this.u.uSun.value.set(...suns[index]).normalize()
+    this.u.uNight.value=index===2?1:0
+    this.u.uDusk.value=index===0?1:0
     this.invalidate()
   }
   setQuality(level){
@@ -149,13 +137,12 @@ export class Renderer{
     // The CPU-side arrays stay intact and Three uploads them to the restored
     // context. Otherwise a later chunk edit tries deleting old buffers again.
     const resources=new Set()
-    const {scene,equipment,post,lightPass}=this
-    for(const root of [scene,equipment.overlay,post,lightPass])root.traverse(o=>{
+    const {scene,post,lightPass}=this
+    for(const root of [scene,post,lightPass])root.traverse(o=>{
       if(o.isInstancedMesh)resources.add(o)
       if(o.geometry)resources.add(o.geometry)
       if(o.material)resources.add(o.material)
     })
-    for(const item of equipment.cache)if(item)resources.add(item)
     for(const resource of resources)resource.dispose()
     for(const r of [this.main,this.mirror,this.shadow,this.glow,this.depthMat,this.u.uAtlas.value,this.u.uNoise.value])r.dispose()
   }
@@ -190,17 +177,17 @@ export class Renderer{
     this.box=new T.Object3D()
     this.tint=new T.Color()
   }
-  burst(x,y,z,id,arcane=false){
-    for(let i=0;i<11;i++)this.debris.push({x:x+.1+.8*Math.random(),y:y+.1+.8*Math.random(),z:z+.1+.8*Math.random(),vx:Math.random()*4-2,vy:Math.random()*4.5,vz:Math.random()*4-2,age:.32+Math.random()*.32,id,arcane,
-      color:arcane?(i%4===0?0xfffae4:id===8?0xffbf39:id===12?0xff5b30:0x53fce5):parseInt(colors[id],16)})
+  burst(x,y,z,id){
+    for(let i=0;i<11;i++)this.debris.push({x:x+.1+.8*Math.random(),y:y+.1+.8*Math.random(),z:z+.1+.8*Math.random(),vx:Math.random()*4-2,vy:Math.random()*4.5,vz:Math.random()*4-2,age:.32+Math.random()*.32,
+      color:parseInt(colors[id],16)})
     if(this.debris.length>75)this.debris.splice(0,this.debris.length-75)
   }
   animateParticles(p,dt,t){
     const {particles,box,tint}=this
     let count=0
-    if(!this.u.uLow.value)for(const flake of this.dust){
+    if(!this.steady&&!this.u.uLow.value)for(const flake of this.dust){
       const dx=((flake.x-p.x+t*.42+140)%40)-20,dz=((flake.z-p.z+140)%40)-20
-      const y=this.world.rift?8+((flake.y+t*1.4)%17):5.8+((flake.y-t*.31+170000)%17)
+      const y=5.8+((flake.y-t*.31+170000)%17)
       const size=flake.r*Math.max(0,1-(dx*dx+dz*dz)*.0025)
       if(y>p.eyeY+11||size<.007)continue
       box.position.set(p.x+dx+Math.sin(t*.61+flake.t)*.54,y,p.z+dz)
@@ -208,7 +195,7 @@ export class Renderer{
       box.rotation.set(t+flake.t,t*.38,flake.t)
       box.updateMatrix()
       particles.setMatrixAt(count,box.matrix)
-      particles.setColorAt(count++,tint.setHex(this.world.rift?(flake.x>22?0xff7632:0xffca54):this.u.uNight.value?0x78ffbc:flake.x>17?0xffc656:0xfff8a6,T.LinearSRGBColorSpace))
+      particles.setColorAt(count++,tint.setHex(this.u.uNight.value?0x78ffbc:flake.x>17?0xffc656:0xfff8a6,T.LinearSRGBColorSpace))
     }
     for(let i=this.debris.length-1;i>=0;i--){
       const b=this.debris[i]
@@ -217,10 +204,7 @@ export class Renderer{
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vy-=13*dt
       box.position.set(b.x,b.y,b.z)
       box.rotation.set(b.age*7,b.age*2,i)
-      if(b.arcane){
-        const width=Math.min(.061,b.age*.23)
-        box.scale.set(width,width*1.8,width)
-      }else box.scale.setScalar(Math.min(.115,b.age*.6))
+      box.scale.setScalar(Math.min(.115,b.age*.6))
       box.updateMatrix()
       particles.setMatrixAt(count,box.matrix)
       particles.setColorAt(count++,tint.setHex(b.color,T.LinearSRGBColorSpace))
@@ -242,45 +226,16 @@ export class Renderer{
       this.avg=this.samples=0
     }
   }
-  draw(p,dt,t,overlay=null){
+  draw(p,dt,t){
     const {r,scene,camera:cam,mirrorCamera:mc,u}=this
     this.frame++
     r.info.reset()
     u.uTime.value=t
-    const move=this.steady?null:sample(p.motion)
-    const surge=move?.superMove?Math.sin(Math.PI*move.t)**2:0
-    const cast=surge&&p.camera===1?Math.sin(Math.PI*Math.pow(move.t,.69))**2:0
-    const pose=cameraPose(p,cast,move?.job)
-    if(surge){
-      const rgb=jobs[move.job].tint
-      u.uSurge.value.set((rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255,surge)
-    }else u.uSurge.value.w=0
-    const kick=this.steady?0:p.kick||0
-    const push=move?move.dodge?7*move.hold:move.superMove?5*move.impact-4*move.prep:move.impact*1.65:0
-    const target=67+push+kick*2-5*cast
-    if(Math.abs(target-cam.fov)>.013){
-      cam.fov+=(target-cam.fov)*(1-Math.exp(-dt*15))
-      if(Math.abs(target-cam.fov)<.02)cam.fov=target
-      cam.updateProjectionMatrix()
-      mc.fov=cam.fov;mc.updateProjectionMatrix()
-    }
+    const pose=cameraPose(p)
     cam.position.set(pose.cx,pose.cy,pose.cz)
-    const roll=move?(move.dodge?-.029*move.turn*move.hold:.008*move.swing+.023*cast*move.side):0
-    cam.rotation.set(pose.pitch+kick*.012,pose.yaw,roll,'YXZ')
-    this.avatar.update(p,dt,t,pose.show,p.crowned)
-    this.echoes.update(this.avatar,p,dt,pose.show&&!this.steady,u.uLow.value>.5)
-    this.equipment.update(p,this.avatar,pose.show,cam.aspect,dt,t,!pose.show&&this.hideTarget)
-    const light=u.uRelic.value
-    if(this.equipment.item?.visible&&(relics[p.equipment].rank>0||move)){
-      if(p.equipment===1)light.set(.14,.91,1)
-      else if(p.equipment===2)light.set(1,.24,.056)
-      else {const c=ores[relics[p.equipment].ore].gem;light.set((c>>16)/255,((c>>8)&255)/255,(c&255)/255).multiplyScalar(.63)}
-      light.multiplyScalar(.77+.09*Math.sin(t*3.2)+this.equipment.material.uniforms.hot.value*.46)
-      if(pose.show)u.uHand.value.set(0,23,0).applyMatrix4(this.equipment.item.matrixWorld)
-      else u.uHand.value.set(p.x+.39*Math.cos(p.yaw)+.52*pose.dx,p.eyeY-.14+.52*pose.dy,p.z-.39*Math.sin(p.yaw)+.52*pose.dz)
-    }else light.setScalar(0)
+    cam.rotation.set(pose.pitch,pose.yaw,0,'YXZ')
+    this.avatar.update(p,dt,t,pose.show)
     cam.updateMatrixWorld()
-    this.magic.update(this.beam,cam,this.equipment,pose,p)
     const mw=cam.matrixWorld.elements,proj=cam.projectionMatrix.elements
     u.uRay.value.set(mw[0]/proj[0],mw[4]/proj[5],-mw[8],mw[1]/proj[0],mw[5]/proj[5],-mw[9],mw[2]/proj[0],mw[6]/proj[5],-mw[10])
     const l=u.uLightScreen.value
@@ -295,10 +250,10 @@ export class Renderer{
     for(const chunk of this.world.chunks){
       chunk.visible=!low||chunk.geometry.boundingBox.distanceToPoint(cam.position)<114
     }
-    const hit=!this.hideTarget&&p.active&&p.camera!==2&&p.equipment<0&&p.target
+    const hit=!this.hideTarget&&p.active&&p.camera!==2&&p.target
     if(hit)u.uHit.value.set(hit.x+.5,hit.y+.5,hit.z+.5)
     else u.uHit.value.set(999,999,999)
-    if (!this.world.rift&&cam.position.y>=this.world.sea&&pose.pitch<.60&&(this.needMirror||this.frame%6===0||this.lastReflect.distanceToSquared(cam.position)>.00001||Math.abs(mc.rotation.y-pose.yaw)+Math.abs(mc.rotation.x+pose.pitch)>.0002)){
+    if (cam.position.y>=this.world.sea&&pose.pitch<.60&&(this.needMirror||this.frame%6===0||this.lastReflect.distanceToSquared(cam.position)>.00001||Math.abs(mc.rotation.y-pose.yaw)+Math.abs(mc.rotation.x+pose.pitch)>.0002)){
       this.particles.visible=this.actors.visible=false
       this.lastReflect.copy(cam.position)
       mc.position.set(cam.position.x,2*this.world.sea-cam.position.y,cam.position.z)
@@ -313,11 +268,9 @@ export class Renderer{
     this.animateParticles(p,dt,t)
     r.setRenderTarget(this.main)
     r.render(scene,cam)
-    overlay?.(r)
     r.setRenderTarget(this.glow)
     r.render(this.lightPass,this.postCamera)
     r.setRenderTarget(null)
     r.render(this.post,this.postCamera)
-    this.equipment.draw(r)
   }
 }

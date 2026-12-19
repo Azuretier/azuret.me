@@ -1,45 +1,50 @@
+import assert from 'node:assert/strict'
 import {chromium} from './browser.mjs'
-import {pathToFileURL} from 'node:url'
-const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
-const flags=process.argv.slice(2)
-const has=s=>flags.includes(s)
-const url=has('prod')?'https://azuret.me/art/aeris.html':pathToFileURL(process.cwd()+'/dist/AERIS.html').href
+import {openGame,saveKey} from './sandbox-browser.mjs'
+
+const modes=[['wide',1440,900],['phone',390,844],['short',568,280],['tablet',768,1024],['small',320,517],['wide2',1280,720]]
+const has=name=>process.argv.slice(2).includes(name)
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 try{
-for(const [mode,width,height] of [['wide',1440,900],['phone',390,844],['short',568,280],['tablet',768,1024],['small',320,517],['wide2',1280,720]]){
- if(!has(mode)&&flags.length)continue
- const touch=!mode.startsWith('wide')
- const p=await b.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
- p.setDefaultTimeout(4800)
- p.on('pageerror',err=>{console.log(err.stack?.slice(0,420));errors.push(err.message)})
- p.on('console',m=>{if(m.type()==='error')console.warn(m.text().slice(0,450))})
- await p.addInitScript(()=>{
-   for(const type of ['mousemove','pointermove'])document.addEventListener(type,e=>{if(document.pointerLockElement&&e.isTrusted)e.stopImmediatePropagation()},true)
-   localStorage.setItem('aeris:amber-cove:1',JSON.stringify({sound:false,camera:1}))
- })
- const shot=async s=>{await p.waitForTimeout(470);await p.screenshot({path:'ui-'+mode+'-'+s+'.jpg',quality:93})}
- await p.goto(url)
- await p.waitForSelector('#loading',{state:'hidden'})
- await shot('title')
- if(has('menus')){
-   await p.click('#journey')
-   await shot('journey')
-   for(const name of ['settings','items','alchemy','online','blocks','keys']){
-     await p.click('[data-tab='+name+']')
-     await shot(name)
-   }
-   await p.click('#resume')
-   await shot('world')
-   await p.keyboard.press('j')
-   await p.click('[data-mode=story]')
-   await p.click('#resume')
-   await shot('story')
-   await p.keyboard.down('g')
-   await shot('wheel')
-   await p.keyboard.up('g')
- }
- console.log(mode,'done')
- await p.close()
-}
-}finally{await b.close()}
-if(errors.length)throw Error(errors.join(' | '))
+  for(const [mode,width,height] of modes){
+    if(modes.some(([name])=>has(name))&&!has(mode))continue
+    const touch=!mode.startsWith('wide')
+    const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
+    page.on('pageerror',err=>errors.push(err.message))
+    await page.addInitScript(key=>localStorage.setItem(key,JSON.stringify({sound:false,camera:1,quality:'low'})),saveKey)
+    if(has('prod'))await page.goto('https://azuret.me/art/aeris.html')
+    else await openGame(page)
+    await page.locator('#loading').waitFor({state:'hidden'})
+    const shot=async name=>{
+      await page.screenshot({path:'ui-'+mode+'-'+name+'.jpg',quality:93,animations:'disabled'})
+      const issues=await page.evaluate(()=>{
+        const clipped=[]
+        for(const el of document.querySelectorAll('#front button,nav button,#menuFoot button,[data-page]')){
+          const r=el.getBoundingClientRect()
+          if(!r.width)continue
+          if(r.top<0||r.left<0||r.bottom>innerHeight+1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+1)
+            clipped.push(el.id||el.dataset.tab||el.dataset.page)
+        }
+        return clipped
+      })
+      if(issues.length)errors.push({mode,name,issues})
+    }
+    await shot('title')
+    if(has('menus')){
+      await page.click('#journey')
+      await shot('journey')
+      await page.click('[data-mode=survival]')
+      await shot('survival')
+      for(const name of ['settings','online','blocks','keys']){
+        await page.click('[data-tab='+name+']')
+        await shot(name)
+      }
+      await page.click('#resume')
+      await shot('world')
+    }
+    console.log(mode,'done')
+    await page.close()
+  }
+}finally{await browser.close()}
+assert.deepEqual(errors,[])

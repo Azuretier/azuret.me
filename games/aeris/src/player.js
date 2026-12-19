@@ -15,8 +15,8 @@ function cast(player) {
   return trace(world,px,eyeY,pz,dx,dy,dz,REACH);
 }
 
-// For a segment pass end - start and reach=1. Combat uses exactly the same
-// voxel crossings as construction, even for a thin corner of a block.
+// For a segment, pass end - start and reach=1. The host uses the same
+// voxel crossings when it validates a guest's block edits.
 export function trace(world,px,eyeY,pz,dx,dy,dz,reach) {
   let x = Math.floor(px), y = Math.floor(eyeY), z = Math.floor(pz);
   const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
@@ -44,7 +44,6 @@ export class Player {
     Object.assign(this, {canvas, world, onAction, onPick, onPause, onSelect, onFlight});
     this.keys = new Set();
     this.camera = 0;
-    this.equipment=-1;
     this.active = this.locked = false;
     this.sensitivity = 1;
     this._cleanups = [];
@@ -62,11 +61,8 @@ export class Player {
     // Saved edits can occupy the original clearing.
     while (this.y < this.world.height && this._solid(this.x, this.y, this.z)) this.y++;
     this.yaw = 0;
-    this.pitch = this.world.rift ? .154 : -0.155;
-    this.actionTime = this.impactSpeed = this.slashTime = 0;
-    this.burstMove=null;
-    this.airJump=true;
-    this.motion=null;
+    this.pitch = -0.155;
+    this.actionTime = this.impactSpeed = 0;
     this.flying = this.wall = false;
     this.vx = this.vy = this.vz = this.speed = 0;
     this.gait = this.bob = this.grace = this.leap = 0;
@@ -81,7 +77,6 @@ export class Player {
     this.padDown=this.padSprint=false;
     this._resetPointer();
     this.jumpBuffer = 0;
-    this.blockJump=false;
   }
 
   _resetPointer() {
@@ -129,15 +124,9 @@ export class Player {
   }
 
   setKey(code, down) {
-    if(code==='Space'&&!down)this.blockJump=false;
-    if(code==='Space'&&down&&this.motion?.type==='plunge'&&this.motion.t<.66){this.blockJump=true;return}
     if (!down) this.keys.delete(code);
     else if (this.active) {
-      if (code === 'Space' && !this.keys.has(code)) {
-        if(!this.grounded&&this.grace<=0&&this.airJump&&this.equipment>=0&&!this.flying&&this.world.sea-this.y<1&&this.onLeap?.()){
-          this.vy=8.55;this.airJump=false;this.jumpBuffer=0;
-        }else this.jumpBuffer = 0.12;
-      }
+      if (code === 'Space' && !this.keys.has(code)) this.jumpBuffer = 0.12;
       this.keys.add(code);
     }
   }
@@ -150,13 +139,8 @@ export class Player {
   }
 
   interact(action) {
-    if (!this.active||this.radial) return false;
+    if (!this.active) return false;
     if(this.camera===2)this.onFace?.();
-    if(this.equipment>=0&&action!=='pick'&&this.onCombat){
-      if(action==='place')this.hold=null;
-      this.onCombat(action==='place'?'spell':'attack');
-      return true;
-    }
     const hit = this.target = cast(this);
     if (!hit) return false;
     let {x, y, z, id} = hit;
@@ -199,17 +183,6 @@ export class Player {
     const blend = 1 - Math.exp(-dt * rate);
     this.vx += (dx * speed - this.vx) * blend;
     this.vz += (dz * speed - this.vz) * blend;
-    const surge=this.burstMove;
-    if(surge&&!swimming&&!this.flying){
-      // Integrate a cubic ease-out analytically across substeps. Even a long
-      // frame or a dash into a corner goes through normal axis resolution.
-      const k=surge.left/surge.total;
-      surge.left=Math.max(0,surge.left-dt);
-      const pace=(k*k-(surge.left/surge.total)**2)/dt;
-      this.vx=surge.x*pace;
-      this.vz=surge.z*pace;
-      if(!surge.left)this.burstMove=null;
-    }else this.burstMove=null;
     this.leap -= dt;
     if (this.flying) {
       this.vy += ((up - down) * speed * 0.82 - this.vy) * blend;
@@ -224,7 +197,7 @@ export class Player {
       this.grace = 0;
     } else {
       this.grace = this.grounded ? 0.09 : this.grace - dt;
-      if (this.grace > 0 && !this.blockJump && (up || this.jumpBuffer > 0)) {
+      if (this.grace > 0 && (up || this.jumpBuffer > 0)) {
         this.vy = 8.8;
         this.grace = this.jumpBuffer = 0;
       }
@@ -250,7 +223,6 @@ export class Player {
     this.y += this.vy * dt;
     if (this.vy && this._solid(this.x, this.y, this.z)) {
       this.grounded = this.vy < 0;
-      if(this.grounded)this.airJump=true;
       if(this.grounded&&!swimming&&!this.flying)this.impactSpeed=Math.max(this.impactSpeed,-this.vy);
       this.y = this.grounded ? Math.floor(this.y + EPS) + 1 : Math.floor(this.y + H - EPS) - H;
       this.vy = 0;
@@ -264,7 +236,6 @@ export class Player {
   update(dt) {
     if (!this.active) return;
     this.actionTime=Math.max(0,this.actionTime-dt);
-    this.slashTime=Math.max(0,this.slashTime-dt);
     this.impactSpeed=0;
     dt = clamp(dt, 0, 0.2);
     const keys = this.keys;
@@ -307,7 +278,7 @@ export class Player {
       this.yaw -= x * s;
       this.pitch = clamp(this.pitch - y * s, -LIMIT, LIMIT);
     };
-    const ownsMouse = () => this.active && !this.radial && this.locked && document.pointerLockElement === canvas;
+    const ownsMouse = () => this.active && this.locked && document.pointerLockElement === canvas;
     const mouseLook = ({ movementX: x, movementY: y, timeStamp: time }, fallback) => {
       if (!Number.isFinite(time)) time = fallback;
       const size = Math.max(Math.abs(x), Math.abs(y));

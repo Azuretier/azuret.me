@@ -1,4 +1,5 @@
-export const VERSION=4
+// Room listings, manual signals and ordered channels share one protocol.
+export const VERSION=5
 export const ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 export const CODE=/^[2-9A-HJ-NP-Z]{12}$/
 export const available=typeof RTCPeerConnection!=='undefined'
@@ -42,7 +43,9 @@ export const encodeSignal=(s,kind)=>'AERIS-'+VERSION+'-'+kind+'-'+btoa(verify(s)
 export function decodeSignal(data,kind){
   const prefix='AERIS-'+VERSION+'-'+kind+'-'
   const value=data.replace(/\s/g,'')
-  if(value.length>18000||!value.startsWith(prefix))throw Error('sdp')
+  if(value.length>18000)throw Error('sdp')
+  if(/^AERIS-\d+-/.test(value)&&!value.startsWith('AERIS-'+VERSION+'-'))throw Error('version')
+  if(!value.startsWith(prefix))throw Error('sdp')
   try{return verify(atob(value.slice(prefix.length)))}catch{throw Error('sdp')}
 }
 
@@ -64,7 +67,8 @@ export class Link{
       }
     }
     this.pc.ondatachannel=e=>{
-      if(!host||this.dc||e.channel.label!=='aeris-'+VERSION){e.channel.close();return}
+      if(!host||this.dc){e.channel.close();return}
+      if(e.channel.label!=='aeris-'+VERSION){e.channel.close();this.close('version');return}
       this.bind(e.channel)
     }
     if(!host)this.bind(this.pc.createDataChannel('aeris-'+VERSION,{ordered:true}))

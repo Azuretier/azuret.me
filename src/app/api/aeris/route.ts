@@ -17,12 +17,12 @@ const maxBytes = 15000
 const roomTTL = 52
 const offerTTL = 64
 const responseTTL = 25
-const protocol = 4
-type RoomInfo = {code: string, mode: number, rift: boolean, count: number, public: boolean, expires: number}
+const protocol = 5
+type RoomInfo = {code: string, mode: 0 | 1, count: number, public: boolean, expires: number}
 type Room = RoomInfo & { owner: string, approval: boolean }
 type Offer = { id: string, sdp: string, expires: number }
 type Reply = { sdp: string | null, expires: number }
-type Payload = {op?: string, code?: string, version?: number, mode?: number, count?: number, rift?: boolean,
+type Payload = {op?: string, code?: string, version?: number, mode?: number, count?: number,
   public?: boolean, approval?: boolean, ticket?: string, id?: string, sdp?: string | null, owner?: string}
 
 function validSDP(s: unknown): s is string {
@@ -70,7 +70,7 @@ function permit(req: Request, creates: boolean) {
   return ++w.requests <= 180 && (!creates || ++w.creates <= 20)
 }
 function meta(data: Payload, code: string): RoomInfo {
-  return {code,mode:data.mode===2?2:data.mode===1?1:0,rift:data.rift===true,public:data.public===true,
+  return {code,mode:data.mode===1?1:0,public:data.public===true,
     count:Math.min(4,Math.max(1,Number.isInteger(data.count)?Number(data.count):1)),expires:Date.now()+roomTTL*1000}
 }
 export async function POST(req: Request) {
@@ -82,9 +82,10 @@ export async function POST(req: Request) {
   const data = await body(req)
   if (!data || data.version !== protocol || typeof data.op !== 'string') return fail('version',400)
   const {op} = data
+  if ((op==='open'||op==='poll') && data.mode!==undefined && data.mode!==0 && data.mode!==1) return fail('mode')
   if (!permit(req,op==='open'||op==='knock')) return fail('rate',429)
   try {
-    const store = getCache({namespace:'aeris-v4'})
+    const store = getCache({namespace:'aeris-v5'})
     async function get<T>(key: string) { return (await store.get(key)) as T | null }
     const set = (key: string, value: unknown, ttl: number) => store.set(key,value,{ttl})
     const directory = async () => ((await get<RoomInfo[]>('index')) || [])
@@ -143,8 +144,7 @@ export async function POST(req: Request) {
     }
     if (op==='poll') {
       const info = meta(data,code)
-      if (room.expires-Date.now()<(roomTTL-12)*1000||room.count!==info.count||room.mode!==info.mode||
-          room.rift!==info.rift||room.public!==info.public) {
+      if (room.expires-Date.now()<(roomTTL-12)*1000||room.count!==info.count||room.mode!==info.mode||room.public!==info.public) {
         await set(key,{...info,owner:room.owner,approval:room.approval||info.public||data.approval===true},roomTTL)
         if (info.public || room.public) await publish(info)
       }

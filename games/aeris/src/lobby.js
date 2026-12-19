@@ -2,8 +2,7 @@ import {Link,available,post,explain,encodeSignal,decodeSignal,displayCode,roomCo
 
 const $=id=>document.getElementById(id)
 const localFile=location.protocol==='file:'
-const modes=['クリエイティブ','サバイバル','アドベンチャー']
-const place=r=>r.rift?'熔星のカルデラ':r.mode===2?'星環の遺跡':'琥珀の入り江'
+const modes=['クリエイティブ','サバイバル']
 const button=(label,fn)=>{
   const b=document.createElement('button')
   b.className='netBtn';b.textContent=label;b.onclick=fn
@@ -78,7 +77,7 @@ export class Lobby{
     $('lanOnly').checked=localFile
     $('lanOnly').onchange=()=>this.privacy()
     this.privacy()
-    this.status(!available?explain(Error('unsupported')):localFile?'ファイル版は通信文を交換して参加できます。公開一覧と招待コードは azuret.me/aeris で使えます。':'最大4人で一緒に冒険。ホストが退出すると解散します。')
+    this.status(!available?explain(Error('unsupported')):localFile?'ファイル版は通信文を交換して参加できます。公開一覧と招待コードは azuret.me/aeris で使えます。':'最大4人で一緒にプレイ。ホストが退出すると解散します。')
     this.render()
     const invite=()=>{
       let hash=location.hash
@@ -91,7 +90,7 @@ export class Lobby{
     }
     try{window.parent.addEventListener('hashchange',invite)}catch{}
     this.invite=invite
-    addEventListener('pagehide',()=>this.stop(true))
+    addEventListener('pagehide',e=>this.stop(!e.persisted))
   }
   privacy(){
     $('privacy').textContent='WebRTC で直接通信します。接続相手に IP アドレスが伝わる場合があります。'+
@@ -108,15 +107,14 @@ export class Lobby{
     const manual=!!this.manualLink||hosting&&!this.owner
     const run=this.party.ui.get().run
     $('roomTitle').textContent=hosting?'ワールドを開いています':this.visiting?'仲間のワールド':idle?'ワールドを共有':'接続中'
-    $('partyMode').textContent=hosting||this.visiting?modes[run.mode]+'　 /　 '+place(run):'AERIS　 /　 CO-OP'
+    $('partyMode').textContent=hosting||this.visiting?modes[run.mode]:'AERIS　 /　 CO-OP'
     $('lobby').hidden=localFile||!idle||!available
     $('hosting').hidden=!hosting
     $('inviteRow').hidden=$('publicToggle').hidden=!this.owner
     $('invite').textContent=displayCode(this.code)
     $('visibleRoom').checked=this.public
     $('allowBuild').checked=this.allow
-    $('allowRow').hidden=run.adventure
-    $('admission').textContent=(run.adventure?'遺跡では全員の建築が制限されます。':'許可した編集はホストのワールドに保存されます。')+
+    $('admission').textContent='許可した編集はホストのワールドに保存されます。'+
       (this.owner?this.approval?'一度公開したコードは、一覧から外しても参加に承認が必要です。':'招待コードを知っている人はそのまま参加できます。':'通信文で接続できる相手は1人です。')
     $('disconnect').hidden=idle
     $('disconnect').textContent=hosting?'ワールドを閉じる':this.visiting?'自分のワールドに戻る':'接続をやめる'
@@ -144,7 +142,7 @@ export class Lobby{
   }
   meta(){
     const run=this.party.ui.get().run
-    return {code:this.code,owner:this.owner,public:this.public,approval:this.approval,count:this.seats.length+1,mode:run.mode,rift:run.rift}
+    return {code:this.code,owner:this.owner,public:this.public,approval:this.approval,count:this.seats.length+1,mode:run.mode}
   }
   async list(){
     if(this.state!=='idle'||localFile||this.requested)return
@@ -154,11 +152,11 @@ export class Lobby{
     try{
       const {rooms}=await post({op:'list'})
       out.replaceChildren()
-      if(!rooms.length)out.textContent='現在、募集中のワールドはありません。'
       for(const r of rooms){
-        if(!roomCode(r.code)||!r.public)continue
-        out.append(line(place(r)+' ・ '+r.code.slice(-4)+'　'+r.count+'/4　'+modes[r.mode],button('申請',()=>this.join(r.code))))
+        if(!roomCode(r.code)||!r.public||![0,1].includes(r.mode))continue
+        out.append(line(r.code.slice(-4)+'　'+r.count+'/4　'+modes[r.mode],button('申請',()=>this.join(r.code))))
       }
+      if(!out.childElementCount)out.textContent='現在、募集中のワールドはありません。'
     }catch(e){out.textContent=explain(e)}
     finally{this.requested=false}
   }
