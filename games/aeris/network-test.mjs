@@ -130,18 +130,24 @@ try{
     })
     const click=button=>g.p.mouse.click(555,345,{button})
     await click('right')
-    await h.wait(600)
+    await g.f.waitForFunction(()=>document.querySelector('#toast').textContent.includes('制限しています'))
     assert.deepEqual((await h.data()).edits,save.edits)
     await h.press('p')
     await h.click('#allowBuild')
     await h.click('#resume')
     await g.wait(700)
+    // Wait for the host to persist the acknowledged edit. GPU load can
+    // delay both the next frame and the debounced write on a slow machine.
+    const persisted=id=>h.f.waitForFunction(({key,id})=>{
+      const edits=JSON.parse(localStorage.getItem(key)).edits
+      return edits.length===2&&edits.at(-1)[1]===id
+    },{key,id})
     await click('right')
-    await h.wait(860)
+    await persisted(8)
     assert.equal((await h.data()).edits.length,2)
     assert.equal((await h.data()).edits.at(-1)[1],8)
     await click('left')
-    await h.wait(700)
+    await persisted(0)
     assert.equal((await h.data()).edits.at(-1)[1],0)
     assert.deepEqual(await g.data(),before)
     console.log('Default deny, explicit grant, placing and removal PASS')
