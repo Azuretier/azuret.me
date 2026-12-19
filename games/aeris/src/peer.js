@@ -3,6 +3,7 @@ import {Avatar} from './avatar.js'
 import {Journey} from './journey.js'
 import {GRAVITY,TERMINAL_SPEED} from './player.js'
 import {HALF,HEIGHT} from './world.js'
+import {obstructed} from './camera.js'
 const tau=Math.PI*2
 export const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
 export const q=x=>Math.round(x*1000)/1000
@@ -18,9 +19,6 @@ export function validPose(data){
   const [x,y,z,yaw,pitch,speed,flags,action]=data
   return Math.abs(x)<HALF&&Math.abs(z)<HALF&&y>=0&&y<=HEIGHT+12&&Math.abs(yaw)<=tau+.001&&Math.abs(pitch)<1.58&&
     speed>=0&&speed<=64&&int(flags,0,3)&&action>=0&&action<=.34
-}
-export function intersects(p,x,y,z){
-  return Math.abs(p.x-x-.5)<.804&&Math.abs(p.z-z-.5)<.804&&p.y+1.8>y&&p.y<y+1
 }
 // The host keeps independent inventories and survival state for each visitor.
 export class Peer{
@@ -75,8 +73,8 @@ export class Peer{
       const dt=Math.min(2.5,(now-this.at)*.001)
       if(Math.hypot(this.dest.x-x,this.dest.y-y,this.dest.z-z)>dt*46+4.6)return false
     }
-    if(this.authority&&(this.world.get(Math.floor(x),Math.floor(y+.1),Math.floor(z))||
-        this.world.get(Math.floor(x),Math.floor(y+1.37),Math.floor(z))))return false
+    // Leave 1 mm for rounding the network pose at a wall or slab edge.
+    if(this.authority&&obstructed(this.world,x,y+.001,z,.303,1.798))return false
     if(this.authority)this.landing(y,!!(flags&1),snap)
     this.at=now
     this.dest.set(x,y,z);this.yawGoal=yaw;this.pitchGoal=pitch

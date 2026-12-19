@@ -44,7 +44,7 @@ function contour(shapes,x,z,sharp) {
 }
 
 export function generate(seed=137) {
-  const blocks=new Uint8Array(HEIGHT*plane)
+  const blocks=new Uint16Array(HEIGHT*plane)
   const heights=new Uint8Array(plane)
   // A local PRNG keeps generation independent from the animation and particles.
   let state=(seed|0)^0xf1ea5eed

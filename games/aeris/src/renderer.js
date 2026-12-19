@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {screenVS,skyVS,skyFS,terrainVS,terrainFS,shadowVS,shadowFS} from './shaders.js'
 import {glowFS,waterFS} from './water.js'
-import {colors} from './tiles.js'
+import {blockId,colors} from './blocks.js'
 import {cameraPose} from './camera.js'
 import {Avatar} from './avatar.js'
 
@@ -66,6 +66,7 @@ export class Renderer{
     this.avatar=new Avatar(this.actors,uniforms)
     const mat=(vertexShader,fragmentShader,extra)=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,...extra})
     this.opaque=mat(terrainVS,terrainFS,{side:T.FrontSide})
+    this.glass=mat(terrainVS,terrainFS,{defines:{GLASS:1},transparent:true,depthWrite:false})
     this.depthMat=mat(shadowVS,shadowFS,{colorWrite:false,side:T.FrontSide})
     this.sky=screenQuad(mat(skyVS,skyFS,{depthWrite:false}))
     this.sky.renderOrder=5
@@ -73,7 +74,7 @@ export class Renderer{
     this.post=screenQuad(mat(screenVS,waterFS,{depthTest:false,depthWrite:false}))
     this.lightPass=screenQuad(mat(screenVS,glowFS,{depthTest:false,depthWrite:false}))
     this.postCamera=new T.Camera()
-    world.createMeshes(this.terrain,this.opaque)
+    world.createMeshes(this.terrain,this.opaque,this.glass)
     this.setupParticles()
     this.scale=1
     this.setPreset(options.preset)
@@ -84,9 +85,9 @@ export class Renderer{
   }
   replaceWorld(world){
     const fresh=new T.Group()
-    world.createMeshes(fresh,this.opaque)
+    world.createMeshes(fresh,this.opaque,this.glass)
     this.scene.remove(this.terrain)
-    for(const chunk of this.world.chunks)chunk.geometry.dispose()
+    this.terrain.traverse(obj=>obj.geometry?.dispose())
     this.world=world
     this.terrain=fresh
     this.scene.add(fresh)
@@ -143,6 +144,7 @@ export class Renderer{
       if(o.geometry)resources.add(o.geometry)
       if(o.material)resources.add(o.material)
     })
+    resources.add(this.glass)
     for(const resource of resources)resource.dispose()
     for(const r of [this.main,this.mirror,this.shadow,this.glow,this.depthMat,this.u.uAtlas.value,this.u.uNoise.value])r.dispose()
   }
@@ -159,7 +161,10 @@ export class Renderer{
     light.updateMatrixWorld()
     u.uShadowMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
     this.sky.visible=this.particles.visible=this.actors.visible=false
-    for(const chunk of this.world.chunks)chunk.visible=true
+    for(const chunk of this.world.chunks){
+      chunk.visible=true
+      if(chunk.glass)chunk.glass.visible=false
+    }
     scene.overrideMaterial=this.depthMat
     r.setRenderTarget(this.shadow)
     r.render(scene,light)
@@ -179,7 +184,7 @@ export class Renderer{
   }
   burst(x,y,z,id){
     for(let i=0;i<11;i++)this.debris.push({x:x+.1+.8*Math.random(),y:y+.1+.8*Math.random(),z:z+.1+.8*Math.random(),vx:Math.random()*4-2,vy:Math.random()*4.5,vz:Math.random()*4-2,age:.32+Math.random()*.32,
-      color:parseInt(colors[id],16)})
+      color:parseInt(colors[blockId(id)],16)})
     if(this.debris.length>75)this.debris.splice(0,this.debris.length-75)
   }
   animateParticles(p,dt,t){
@@ -249,6 +254,10 @@ export class Renderer{
     const low=u.uLow.value>.5
     for(const chunk of this.world.chunks){
       chunk.visible=!low||chunk.geometry.boundingBox.distanceToPoint(cam.position)<114
+      if(chunk.glass){
+        chunk.glass.visible=!low||chunk.glass.geometry.boundingBox.distanceToPoint(cam.position)<114
+        if(chunk.glass.visible)chunk.visible=true
+      }
     }
     const hit=!this.hideTarget&&p.active&&p.camera!==2&&p.target
     if(hit)u.uHit.value.set(hit.x+.5,hit.y+.5,hit.z+.5)

@@ -2,12 +2,14 @@ import {Journey} from './journey.js'
 import {q,int} from './peer.js'
 import {SIZE,HEIGHT} from './world.js'
 import {BLOCK_COUNT} from './blocks.js'
+import {validState} from './shapes.js'
 
-// Six low bits hold the block ID, including 0 for a removed block.
-const stride=64,layer=SIZE*SIZE
-export const packCell=(cell,id)=>cell*stride+id
+// A 16-bit state plus the cell index can exceed 32 bits. Keep the packed
+// number intact: 720 entries at 12 decimal digits fit in a 15 KB message.
+const stride=65536,layer=SIZE*SIZE
+export const packCell=(cell,state)=>cell*stride+state
 export function mapChunk(rows){
-  if(!Array.isArray(rows)||rows.length>720||!rows.every(n=>int(n,layer*stride,layer*HEIGHT*stride-1)&&n%stride<=BLOCK_COUNT))throw Error('map')
+  if(!Array.isArray(rows)||rows.length>720||!rows.every(n=>int(n,layer*stride,layer*HEIGHT*stride-1)&&validState(n%stride)))throw Error('map')
   return rows.map(n=>[Math.floor(n/stride),n%stride])
 }
 export function loadProgress(mode){

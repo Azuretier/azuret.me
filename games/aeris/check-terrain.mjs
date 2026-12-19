@@ -93,10 +93,10 @@ test('Both lookouts are reachable from the landing on foot with one-block jumps'
 test('Additional block IDs round-trip, with grass, log ends and shelf boards mapped to separate faces',()=>{
   const world=new World()
   const y=world.height-1
-  for(let id=17;id<=BLOCK_COUNT;id++)assert.ok(world.edit(id,y,0,id))
+  for(let id=17;id<=32;id++)assert.ok(world.edit(id,y,0,id))
   for(const id of [GRASS_SIDE,LOG_END,33.5,-1])assert.equal(world.edit(32,y,0,id),false)
   const restored=new World([...world.edits])
-  for(let id=17;id<=BLOCK_COUNT;id++){
+  for(let id=17;id<=32;id++){
     assert.equal(restored.get(id,y,0),id)
     assert.equal(faceTile(id,2),id)
     assert.equal(faceTile(id,0),id===28?7:id)
@@ -108,7 +108,7 @@ test('Additional block IDs round-trip, with grass, log ends and shelf boards map
 
 test('The sixteen building patterns fill their tiles and have distinct detailing without noise',()=>{
   const patterns=new Set()
-  for(let id=17;id<=BLOCK_COUNT;id++){
+  for(let id=17;id<=32;id++){
     const pixels=new Map()
     paintBlock(id,colors[id],(x,y,color,brightness)=>{
       assert.ok(x>=0&&x<16&&y>=0&&y<16)

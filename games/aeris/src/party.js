@@ -1,11 +1,32 @@
 import {Lobby} from './lobby.js'
 import {VERSION} from './link.js'
-import {Peer,intersects,pose,int} from './peer.js'
+import {Peer,pose,int} from './peer.js'
 import {loadProgress,stats,applyStats,mapChunk,packCell} from './sync.js'
 import {trace} from './player.js'
-import {BLOCK_COUNT} from './blocks.js'
+import {validBlock,shapeOf} from './blocks.js'
+import {validState,validDoorPairs,planEdit,intersectsChanges,boxesFor,canMerge,UPPER} from './shapes.js'
 import {HALF,HEIGHT,MAX_SHARED_CELLS} from './world.js'
-const inside=(x,y,z,id)=>int(x,-HALF,HALF-1)&&int(y,1,HEIGHT-1)&&int(z,-HALF,HALF-1)&&int(id,0,BLOCK_COUNT)
+const inside=(x,y,z)=>int(x,-HALF,HALF-1)&&int(y,1,HEIGHT-1)&&int(z,-HALF,HALF-1)
+
+// Validate the requested cell from the guest's eyes. A door or a half slab
+// may be visible even though the ray to the middle of its cell misses it.
+function reachable(world,p,x,y,z,item){
+  const state=world.get(x,y,z)
+  const dx=x-p.x,dy=y-p.eyeY,dz=z-p.z
+  if(Math.hypot(dx+.5,dy+.5,dz+.5)>9)return false
+  if(!state){
+    if(!(world.get(x-1,y,z)||world.get(x+1,y,z)||world.get(x,y-1,z)||world.get(x,y+1,z)||world.get(x,y,z-1)||world.get(x,y,z+1)))return false
+    return !trace(world,p.x,p.eyeY,p.z,dx+.5,dy+.5,dz+.5,1)
+  }
+  // The existing slab must expose its free half to the builder.
+  if(item&&shapeOf(state)!=='slab')return false
+  for(const [x0,y0,z0,x1,y1,z1] of boxesFor(world,x,y,z,state)){
+    const aimY=item?(state&UPPER?y0+.0001:y1-.0001):(y0+y1)/2
+    const hit=trace(world,p.x,p.eyeY,p.z,dx+(x0+x1)/2,dy+aimY,dz+(z0+z1)/2,1)
+    if(hit&&hit.x===x&&hit.y===y&&hit.z===z&&hit.id===state&&(!item||canMerge(hit,item)))return true
+  }
+  return false
+}
 
 // The host owns the world, edits and per-player inventories. Guests send
 // movement and requests, never absolute block counts or survival stats.
@@ -104,34 +125,41 @@ export class Party{
     const next=JSON.stringify(packet)
     if(this.lastStatus!==next){this.send(packet);this.lastStatus=next}
   }
-  taken(x,y,z){return [...this.actor.values()].some(p=>p.initial&&intersects(p,x,y,z))}
+  takenChanges(world,changes){
+    for(const p of this.actor.values())if(p.initial&&intersectsChanges(world,changes,p))return true
+    return false
+  }
   block(x,y,z,id){
     if(this.host)this.send(['block',this.revision,x,y,z,id])
   }
-  edit(x,y,z,id){
+  edit(x,y,z,item,kind=item?'place':'dig',upper=false){
     if(!this.guest||!this.ready)return
     if(!this.editAllowed){this.ui.toast('ホストが採集と建築を制限しています');return}
-    this.server.send(['edit',this.seq,pose(this.ui.get().player),x,y,z,id])
+    this.server.send(['edit',this.seq,pose(this.ui.get().player),x,y,z,item,kind,upper])
   }
   input(action){
     if(!this.guest||!this.ready)return
     this.server.send(['act',this.seq,pose(this.ui.get().player),action])
   }
-  guestEdit(p,x,y,z,id){
+  guestEdit(p,x,y,z,item,kind,upper){
+    if(!this.lobby.allow||!inside(x,y,z)||performance.now()<p.nextEdit||typeof upper!=='boolean')return
+    if(kind==='place'){
+      if(!validBlock(item))return
+    }else if(item!==0||(kind!=='dig'&&kind!=='use'))return
     const {world,player}=this.ui.get()
-    if(!this.lobby.allow||!inside(x,y,z,id)||performance.now()<p.nextEdit)return
-    const before=world.get(x,y,z)
-    if(!!id===!!before||id&&(player.intersectsBlock(x,y,z)||this.taken(x,y,z)))return
-    const dx=x+.5-p.x,dy=y+.5-p.eyeY,dz=z+.5-p.z
-    if(Math.hypot(dx,dy,dz)>9)return
-    const hit=trace(world,p.x,p.eyeY,p.z,dx,dy,dz,1)
-    if(hit&&(hit.x!==x||hit.y!==y||hit.z!==z))return
-    if(id&&!(world.get(x-1,y,z)||world.get(x+1,y,z)||world.get(x,y-1,z)||world.get(x,y+1,z)||world.get(x,y,z-1)||world.get(x,y,z+1)))return
-    if(id&&!p.run.spend(id))return
-    if(!id)p.run.harvest(before)
+    if(!reachable(world,p,x,y,z,item))return
+    const plan=planEdit(world,kind,x,y,z,item,p.yaw,upper)
+    if(!plan)return
+    const {changes,spend,drop,count}=plan
+    if(Number.isFinite(player.x)&&intersectsChanges(world,changes,player))return
+    if(this.takenChanges(world,changes))return
+    if(spend&&!p.run.spend(spend))return
+    if(drop)for(let i=0;i<count;i++)p.run.harvest(drop)
     p.nextEdit=performance.now()+105
-    this.ui.applyBlock(x,y,z,id)
-    this.block(x,y,z,id)
+    for(const change of changes){
+      this.ui.applyBlock(...change)
+      this.block(...change)
+    }
   }
   receiveGuest(l,packet){
     const [op,rev,body,act]=packet
@@ -146,7 +174,7 @@ export class Party{
     if(!p.ready)return
     if(op==='ping')return
     if(!p.accept(body))return
-    if(op==='edit')return this.guestEdit(p,...packet.slice(3))
+    if(op==='edit'&&packet.length===9)return this.guestEdit(p,...packet.slice(3))
     if(op!=='act')return
     if(act==='eat')p.run.eat()
     else if(typeof act==='string')p.run.recipe(act)
@@ -170,7 +198,7 @@ export class Party{
     }
     if(op==='enter'&&this.staged){
       const {next,count,blocks,preset}=this.staged
-      if(count!==blocks.length)throw Error('incomplete')
+      if(count!==blocks.length||!validDoorPairs(blocks))throw Error('incomplete')
       next.maps[next.index]=blocks
       for(const actor of this.actor.values())actor.destroy()
       this.actor.clear()
@@ -209,7 +237,7 @@ export class Party{
         this.ui.update()
         break
       case 'block':
-        if(inside(a,b,c,d))this.ui.applyBlock(a,b,c,d)
+        if(inside(a,b,c)&&validState(d))this.ui.applyBlock(a,b,c,d)
         break
       case 'return':
         player.reset()

@@ -15,7 +15,7 @@ test('Standard gamepad respects mode, menu transitions, held triggers and discon
   const env={
     navigator:{getGamepads:()=>pad.connected?[pad]:[]},
     addEventListener:(name,fn)=>listeners[name]=fn,
-    document:{body:{classList:{toggle(){}}},querySelector:()=>label,querySelectorAll:()=>[]}
+    document:{body:{classList:{toggle(){}}},querySelector:s=>/^#(block|craft)(Next|Prev)$/.test(s)?{click:()=>calls.push(s)}:label,querySelectorAll:()=>[]}
   }
   for(const [key,value] of Object.entries(env)){
     const old=Object.getOwnPropertyDescriptor(globalThis,key)
@@ -48,6 +48,15 @@ test('Standard gamepad respects mode, menu transitions, held triggers and discon
   frame()
   frame(7);frame(7);frame(7)
   assert.deepEqual(calls.slice(4),['dig','dig'])
+  frame(13)
+  assert.equal(state.menuPage,'blocks')
+  frame(7);frame(7);frame(6)
+  frame(1)
+  frame(8)
+  assert.equal(state.menuPage,'journey')
+  frame(6);frame(7)
+  assert.deepEqual(calls.slice(-4),['#blockNext','#blockPrev','#craftPrev','#craftNext'])
+  frame(1)
   pad.axes[1]=-1
   frame(0,10)
   assert.ok(Math.abs(player.padForward-1)<1e-9)

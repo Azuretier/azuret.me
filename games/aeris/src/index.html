@@ -59,7 +59,7 @@
       <button class="glass" data-action="fly" data-icon="wing" aria-label="飛行"></button>
       <button class="glass" data-action="jump" data-icon="up" aria-label="跳ぶ"></button>
       <button class="glass" data-action="sink" data-icon="down" aria-label="下降"></button>
-      <button class="glass" data-action="place" data-icon="cube" aria-label="置く"></button>
+      <button class="glass" data-action="place" data-icon="cube" aria-label="置く・開閉"></button>
     </div>
     <button class="glass" id="blocksMobile" aria-label="ブロック" data-icon="grid"></button>
   </div>
@@ -93,7 +93,13 @@
           <p>木の葉を採集すると、時々リンゴが手に入ります。</p>
         </div>
         <div class="craftHead"><h3>クラフト</h3><span>素材の所持数 / 必要数</span></div>
-        <div id="craftList"></div>
+        <div class="catalogTools">
+        <input id="craftSearch" type="search" placeholder="レシピを検索" aria-label="レシピを検索" autocomplete="off" maxlength="40">
+        <button id="craftPrev" aria-label="前のページ">‹</button>
+        <span id="craftPage" role="status"></span>
+        <button id="craftNext" aria-label="次のページ">›</button>
+      </div>
+      <div id="craftList"></div>
         <p id="crafted" role="status"></p>
       </section>
     </div>
@@ -148,6 +154,13 @@
         <span id="blockTotal"></span>
         <button id="openCraft" hidden>クラフト</button>
       </div>
+      <div class="catalogTools">
+        <input id="blockSearch" type="search" placeholder="ブロックを検索" aria-label="ブロックを検索" autocomplete="off" maxlength="40">
+        <button id="blockPrev" aria-label="前のページ">‹</button>
+        <span id="blockPage" role="status"></span>
+        <button id="blockNext" aria-label="次のページ">›</button>
+      </div>
+      <div id="blockCategories" role="group" aria-label="種類"></div>
       <div id="palette"></div>
     </div>
     <div data-page="keys" hidden>
@@ -156,12 +169,14 @@
         <dt>W A S D ・ Shift</dt><dd>移動・走る</dd>
         <dt>Space ・ Q</dt><dd>ジャンプ／上昇・下降</dd>
         <dt>F ・ V</dt><dd>飛行切替（クリエイティブ）・視点切替</dd>
-        <dt>左・右・中央クリック</dt><dd>採集・設置・狙ったブロックを選択</dd>
+        <dt>左・右・中央クリック</dt><dd>採集・設置や開閉・狙ったブロックを選択</dd>
         <dt>1–8 ・ ホイール</dt><dd>ブロック切替</dd>
         <dt>E ・ J ・ B</dt><dd>ブロック一覧・ワールドとクラフト・食事</dd>
         <dt>P ・ Esc</dt><dd>マルチプレイ・設定</dd>
         <dt>T ・ M ・ F2</dt><dd>時間帯・音声・画面表示</dd>
       </dl>
+      <h3>建築</h3>
+      <p>ドア・ゲート・トラップドアに照準を合わせ、設置と同じ操作で開閉します。階段は向いている方向に上ります。側面の上半分や天井を狙うと、ハーフと階段を上下逆に置けます。同じハーフの空いている面に重ねると一段になります。一覧とクラフトのページは Page Up・Page Down または LT・RT で切り替えられます。</p>
       <h3>タッチ</h3><p>左スティックで移動。画面をドラッグして見回し、タップで採集、右の立方体で設置します。左上のワールドボタンからモードを変更できます。</p>
       <h3>ゲームパッド</h3><p>左スティックで移動、右で視点。A でジャンプ、LT で飛行、LB で下降。RT で採集、RB で設置、X でブロックを選択。十字キー左右で切替、下で一覧、上で食事。左右のスティック押し込みで走行・視点切替。表示ボタンでワールド、メニューで設定を開きます。</p>
     </div>

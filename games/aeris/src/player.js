@@ -1,4 +1,6 @@
-import {cameraPose} from './camera.js';
+import {cameraPose, obstructed} from './camera.js';
+import {blockId, shapeOf} from './blocks.js';
+import {boxesFor} from './shapes.js';
 export const GRAVITY = 28, TERMINAL_SPEED = 34;
 const R = 0.304, H = 1.8, EYE = 1.625, REACH = 7.5, EPS = 1e-6;
 const LIMIT = Math.PI / 2 - 0.001;
@@ -7,16 +9,14 @@ const actions = ['dig', 'pick', 'place'];
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 const noop = () => {};
 
-// Traverse only cells crossed by the reticle. The last crossing gives the
-// outward normal, so placement and the visible target always agree.
 function cast(player) {
-  const {world} = player;
-  const {x:px,y:eyeY,z:pz,dx,dy,dz}=cameraPose(player);
-  return trace(world,px,eyeY,pz,dx,dy,dz,REACH);
+  const {x,y,z,dx,dy,dz}=cameraPose(player);
+  return trace(player.world,x,y,z,dx,dy,dz,REACH);
 }
 
-// For a segment, pass end - start and reach=1. The host uses the same
-// voxel crossings when it validates a guest's block edits.
+// Traverse cells in ray order, then clip against each box of that shape.
+// A ray can enter a thin panel even before it leaves the starting cell.
+// The host can use end - start with reach=1 for a finite edit sightline.
 export function trace(world,px,eyeY,pz,dx,dy,dz,reach) {
   let x = Math.floor(px), y = Math.floor(eyeY), z = Math.floor(pz);
   const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
@@ -26,15 +26,38 @@ export function trace(world,px,eyeY,pz,dx,dy,dz,reach) {
   let tx = dx ? ((sx > 0 ? x + 1 : x) - px) / dx : Infinity;
   let ty = dy ? ((sy > 0 ? y + 1 : y) - eyeY) / dy : Infinity;
   let tz = dz ? ((sz > 0 ? z + 1 : z) - pz) / dz : Infinity;
-  while (Math.min(tx, ty, tz) <= reach) {
-    let nx = 0, ny = 0, nz = 0;
-    if (tx <= ty && tx <= tz) { x += sx; tx += ax; nx = -sx; }
-    else if (ty <= tz) { y += sy; ty += ay; ny = -sy; }
-    else { z += sz; tz += az; nz = -sz; }
-    if (y < 0 || x < -world.half || z < -world.half || x >= world.half || z >= world.half) break;
-    if (y >= world.height) continue;
-    const id = world.get(x, y, z);
-    if (id) return {x, y, z, nx, ny, nz, id};
+  while (x>=-world.half && x<world.half && z>=-world.half && z<world.half && y>=0) {
+    const id = y < world.height && world.get(x,y,z);
+    if (id) {
+      let nearest=Infinity,nx=0,ny=0,nz=0;
+      for(const [x0,y0,z0,x1,y1,z1] of boxesFor(world,x,y,z,id)){
+        if((!dx&&(px<x+x0||px>=x+x1)) ||
+           (!dy&&(eyeY<y+y0||eyeY>=y+y1)) ||
+           (!dz&&(pz<z+z0||pz>=z+z1)))continue;
+        const a=dx?(x+(sx>0?x0:x1)-px)/dx:-Infinity;
+        const b=dy?(y+(sy>0?y0:y1)-eyeY)/dy:-Infinity;
+        const c=dz?(z+(sz>0?z0:z1)-pz)/dz:-Infinity;
+        const entry=Math.max(a,b,c);
+        if(entry<0||entry>reach||entry>=nearest)continue;
+        const exit=Math.min(dx?(x+(sx>0?x1:x0)-px)/dx:Infinity,
+                            dy?(y+(sy>0?y1:y0)-eyeY)/dy:Infinity,
+                            dz?(z+(sz>0?z1:z0)-pz)/dz:Infinity);
+        if(exit<=entry)continue;
+        nearest=entry;
+        nx=a===entry?-sx:0;
+        ny=!nx&&b===entry?-sy:0;
+        nz=nx||ny?0:-sz;
+      }
+      if(nearest<Infinity){
+        const hit={x,y,z,nx,ny,nz,id};
+        return Object.defineProperty(hit,'fy',{value:clamp(eyeY+nearest*dy-y,0,1)});
+      }
+    }
+    const next=Math.min(tx,ty,tz);
+    if(!Number.isFinite(next)||next>reach)break;
+    if (tx===next) { x += sx; tx += ax; }
+    if (ty===next) { y += sy; ty += ay; }
+    if (tz===next) { z += sz; tz += az; }
   }
   return null;
 }
@@ -144,14 +167,22 @@ export class Player {
     const hit = this.target = cast(this);
     if (!hit) return false;
     let {x, y, z, id} = hit;
-    if (action === 'pick') { this.onPick(id); return true; }
+    if (action === 'pick') { this.onPick(blockId(id)); return true; }
     if (action === 'place') {
-      x += hit.nx; y += hit.ny; z += hit.nz;
-      const {half, height} = this.world;
-      if (x < -half || x >= half || z < -half || z >= half || y < 1 || y >= height || this.world.get(x, y, z)) return false;
-      if (this.intersectsBlock(x, y, z)) return false;
+      const shape=shapeOf(id);
+      if (shape==='door'||shape==='gate'||shape==='trapdoor') {
+        action='use';
+        this.hold=null;
+        if(this.drag)this.drag.moved=true;
+      } else if (!(shape==='slab' && hit.ny && this.canMerge?.(hit))) {
+        x += hit.nx; y += hit.ny; z += hit.nz;
+        const {half, height} = this.world;
+        if (x < -half || x >= half || z < -half || z >= half || y < 1 || y >= height || this.world.get(x, y, z)) return false;
+        // With the placement planner, the final shape determines overlap.
+        if (!this.canMerge && this.intersectsBlock(x, y, z)) return false;
+      }
     } else if (action !== 'dig' || y === 0) return false;
-    if(this.onAction(action, x, y, z, id)===false)return false;
+    if(this.onAction(action, x, y, z, id, hit)===false)return false;
     this.actionTime=.34;
     this.target = cast(this);
     return true;
@@ -164,15 +195,33 @@ export class Player {
   }
 
   _solid(x, y, z) {
-    const {world} = this;
-    if (Math.abs(x) + R > world.half + EPS || Math.abs(z) + R > world.half + EPS || y < -EPS) return true;
-    const x1 = Math.floor(x + R - EPS), z1 = Math.floor(z + R - EPS);
-    const y1 = Math.min(Math.floor(y + H - EPS), world.height - 1);
-    for (let j = Math.floor(y + EPS); j <= y1; j++)
-      for (let k = Math.floor(z - R + EPS); k <= z1; k++)
-        for (let i = Math.floor(x - R + EPS); i <= x1; i++)
-          if (world.get(i, j, k)) return true;
-    return false;
+    return obstructed(this.world,x,y,z,R,H);
+  }
+
+  // Each substep is shorter than the player's width, so even a thin pane
+  // intersects the footprint before it can be crossed. Stop at its real face.
+  _move(axis, delta, stepLimit) {
+    if (!delta) return false;
+    const {world}=this;
+    const limit=world.half-R;
+    const target=this[axis]+delta;
+    const goal=axis==='y'?Math.max(0,target):clamp(target,-limit,limit);
+    const x=axis==='x'?goal:this.x,y=axis==='y'?goal:this.y,z=axis==='z'?goal:this.z;
+    const side=delta>0?0:3;
+    let top=this.y,end=goal;
+    const blocked=obstructed(world,x,y,z,R,H,(i,j,k,box)=>{
+      const face=axis==='x'?i+box[side]:axis==='y'?j+box[side+1]:k+box[side+2];
+      if(delta>0)end=Math.min(end,face-(axis==='y'?H:R));
+      else end=Math.max(end,face+(axis==='y'?0:R));
+      top=Math.max(top,j+box[4]);
+    });
+    // Lift only if the player can clear both the old and new footprints.
+    if(blocked && top<=stepLimit && !this._solid(this.x,top,this.z) && !this._solid(x,top,z)){
+      this.y=top;
+      end=goal;
+    }
+    this[axis]=end;
+    return end!==target;
   }
 
   _step(dt, dx, dz, sprint, up, down) {
@@ -205,27 +254,15 @@ export class Player {
     }
     this.jumpBuffer -= dt;
 
-    // Resolve each axis separately to slide along walls. At the maximum
-    // substep and fall speed, a sweep travels less than half a voxel.
-    this.wall = this.grounded = false;
-    this.x += this.vx * dt;
-    if (this.vx && this._solid(this.x, this.y, this.z)) {
-      this.x = this.vx > 0 ? Math.floor(this.x + R - EPS) - R : Math.floor(this.x - R + EPS) + 1 + R;
-      this.vx = 0;
-      this.wall = true;
-    }
-    this.z += this.vz * dt;
-    if (this.vz && this._solid(this.x, this.y, this.z)) {
-      this.z = this.vz > 0 ? Math.floor(this.z + R - EPS) - R : Math.floor(this.z - R + EPS) + 1 + R;
-      this.vz = 0;
-      this.wall = true;
-    }
-    this.y += this.vy * dt;
-    if (this.vy && this._solid(this.x, this.y, this.z)) {
-      this.grounded = this.vy < 0;
+    // Both axes share one half-block step allowance, even on diagonals.
+    const stepLimit=this.grounded&&!this.flying&&!swimming&&this.vy<=0?this.y+.5+EPS:-Infinity;
+    this.wall=this.grounded=false;
+    if(this._move('x',this.vx*dt,stepLimit)){this.vx=0;this.wall=true}
+    if(this._move('z',this.vz*dt,stepLimit)){this.vz=0;this.wall=true}
+    if(this._move('y',this.vy*dt,-Infinity)){
+      this.grounded=this.vy<0;
       if(this.grounded&&!swimming&&!this.flying)this.impactSpeed=Math.max(this.impactSpeed,-this.vy);
-      this.y = this.grounded ? Math.floor(this.y + EPS) + 1 : Math.floor(this.y + H - EPS) - H;
-      this.vy = 0;
+      this.vy=0;
     }
     if (this.y > this.world.height + 12) {
       this.y = this.world.height + 12;

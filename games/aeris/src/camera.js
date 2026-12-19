@@ -1,3 +1,29 @@
+import {boxesFor} from './shapes.js'
+
+const EPS=1e-6
+
+// The camera and player both need the free space within a voxel. A position
+// is the centre of the footprint at its bottom face. Touching is allowed.
+export function obstructed(world,x,y,z,r,h,contact){
+  const x0=x-r+EPS,x1=x+r-EPS,y0=y+EPS,y1=y+h-EPS,z0=z-r+EPS,z1=z+r-EPS
+  if(x0 < -world.half||x1>=world.half||z0 < -world.half||z1>=world.half||y0<0)return true
+  let blocked=false
+  for(let j=Math.floor(y0);j<=y1&&j<world.height;j++){
+    for(let k=Math.floor(z0);k<=z1;k++)for(let i=Math.floor(x0);i<=x1;i++){
+      const state=world.get(i,j,k)
+      if(!state)continue
+      for(const box of boxesFor(world,i,j,k,state)){
+        if(i+box[0]>=x1||i+box[3]<=x0||j+box[1]>=y1||j+box[4]<=y0||
+           k+box[2]>=z1||k+box[5]<=z0)continue
+        if(!contact)return true
+        blocked=true
+        contact(i,j,k,box)
+      }
+    }
+  }
+  return blocked
+}
+
 // Keep the sight ray parallel to the view while moving it over the shoulder.
 // The camera and interaction ray share the same obstacle-limited offset.
 export function cameraPose(p){
@@ -8,14 +34,7 @@ export function cameraPose(p){
   const eye=p.eyeY
   const pose={x:p.x,y:eye,z:p.z,dx,dy,dz,cx:p.x,cy:eye,cz:p.z,yaw,pitch,show:false}
   if(!p.camera)return pose
-  const blocked=(x,y,z)=>{
-    for(let i=0;i<8;i++){
-      const ax=Math.floor(x+(i&1?.14:-.14)),ay=Math.floor(y+(i&2?.14:-.14)),az=Math.floor(z+(i&4?.14:-.14))
-      if(ax< -world.half||ax>=world.half||az< -world.half||az>=world.half||ay<0||
-         ay<world.height&&world.get(ax,ay,az))return true
-    }
-    return false
-  }
+  const blocked=(x,y,z)=>obstructed(world,x,y-.14,z,.14,.28)
   const reach=front?3.05:4.85
   const shoulder=p.portrait?.62:.93,lift=.42
   const ox=front?0:shoulder*cos+lift*sin*up,oy=front?-.48:lift*flat,oz=front?0:-shoulder*sin+lift*cos*up

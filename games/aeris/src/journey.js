@@ -1,17 +1,32 @@
 import {SIZE,HEIGHT} from './world.js'
-import {BLOCK_COUNT,recipes,validBlock} from './blocks.js'
+import {BLOCK_COUNT,recipes,shapeOf,validBlock} from './blocks.js'
+import {validState,validDoorPairs} from './shapes.js'
 
-export const SAVE_VERSION=6
+export const SAVE_VERSION=7
 const layer=SIZE*SIZE
-const validEdits=(list,max=BLOCK_COUNT)=>Array.isArray(list)&&list.every(r=>Array.isArray(r)&&r.length===2&&Number.isInteger(r[0])&&
-  r[0]>=layer&&r[0]<layer*HEIGHT&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<=max)
+const blockLimit=version=>version===SAVE_VERSION?BLOCK_COUNT:version===6?32:16
+function validEdits(rows,version){
+  if(!Array.isArray(rows))return false
+  const packed=version===SAVE_VERSION,max=blockLimit(version)
+  let hasDoors=false
+  for(const row of rows){
+    if(!Array.isArray(row)||row.length!==2)return false
+    const [cell,state]=row
+    if(!Number.isInteger(cell)||cell<layer||cell>=layer*HEIGHT)return false
+    if(packed){
+      if(!validState(state))return false
+      hasDoors ||= shapeOf(state)==='door'
+    }else if(!Number.isInteger(state)||state<0||state>max)return false
+  }
+  return !hasDoors||validDoorPairs(rows)
+}
 
 export function validSave(data,key){
   if(!data||data.format!==key)return false
-  const max=data.version===SAVE_VERSION?BLOCK_COUNT:16
-  if(!validEdits(data.edits,max))return false
-  if(data.version==null)return true
-  return [2,3,4,5,SAVE_VERSION].includes(data.version)&&[data.ash,data.wild,data.depths].every(rows=>validEdits(rows,max))
+  const {version,edits,ash,wild,depths}=data
+  if(version!=null&&![2,3,4,5,6,SAVE_VERSION].includes(version))return false
+  return validEdits(edits,version)&&[ash,wild,depths].every(rows=>
+    (version==null&&rows==null)||validEdits(rows,version))
 }
 
 const bound=(n,limit,fallback=0)=>Number.isFinite(n)?Math.min(limit,Math.max(0,n)):fallback
@@ -19,11 +34,14 @@ const leaves=[6,12,13,14,16]
 
 export class Journey{
   constructor(data={}){
+    // Bare options create a new game. Unversioned backup files contain the original 16 blocks.
+    const version=data.version??(data.format==null?SAVE_VERSION:1)
+    const max=blockLimit(version)
     // Keep the old slot numbers. Slots 1 and 3 round-trip as archives only.
-    this.maps=[data.edits,data.ash,data.wild,data.depths].map(rows=>validEdits(rows)?rows:[])
+    this.maps=[data.edits,data.ash,data.wild,data.depths].map(rows=>validEdits(rows,version)?rows:[])
     this.harbors=[0,1].map(i=>typeof data.harbors?.[i]==='boolean'?data.harbors[i]:null)
     this.survival=data.adventure!==true&&data.survival===true
-    this.inventory=Array.from({length:BLOCK_COUNT+1},(_,i)=>Math.floor(bound(data.inventory?.[i],999)))
+    this.inventory=Array.from({length:BLOCK_COUNT+1},(_,i)=>i&&i<=max?Math.floor(bound(data.inventory?.[i],999)):0)
     this.rations=Math.floor(bound(data.rations,99,3))
     this.hp=bound(data.hp,100,100)||100
     this.food=bound(data.food,100,100)
@@ -66,8 +84,8 @@ export class Journey{
   }
   canCraft(which){
     const item=recipes.get(which)
-    return this.survival&&!!item&&this.inventory[item.id]+item.count<=999&&
-      item.cost.every(([id,n])=>this.inventory[id]>=n)
+    return this.survival&&!!item&&validBlock(item.id)&&this.inventory[item.id]+item.count<=999&&
+      item.cost.every(([id,n])=>validBlock(id)&&this.inventory[id]>=n)
   }
   recipe(which){
     if(!this.canCraft(which))return false

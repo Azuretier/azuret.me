@@ -1,4 +1,4 @@
-import {GRASS_SIDE} from './blocks.js'
+import {GRASS_SIDE,ATLAS_COLS} from './blocks.js'
 
 // Colours in the game passes use a display-referred palette, including fog.
 export const common = `
@@ -103,22 +103,28 @@ float occlusion(vec3 p) {
 `
 export const terrainVS=`
 attribute vec4 info;
-varying vec2 vUV;
+varying vec2 vUV,vQuad;
 varying vec3 vP, vN;
 varying vec3 vMat;
 const vec3 normals[6]=vec3[6](vec3(0,1,0),vec3(0,-1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
   int i=gl_VertexID&3;
-  vec2 uv=vec2(i==1||i==2?1.:0.,i>1?1.:0.);
-  vUV=(vec2(mod(info.x,8.),floor(info.x/8.))+.25+uv*.5)*.125;
+  vQuad=vec2(i==1||i==2?1.:0.,i>1?1.:0.);
   vP=position;
   vN=normals[int(info.y)];
+  // Cropped faces keep the original texel density. At integer seams the
+  // vertex corner disambiguates zero and one, even at negative coordinates.
+  vec2 uv=fract(vN.y!=0.?vec2(vP.x,-vP.z*vN.y):
+                vec2(vP.x*vN.z-vP.z*vN.x,vP.y));
+  uv=mix(vQuad,uv,step(vec2(.0001),uv));
+  const float cols=${ATLAS_COLS}.;
+  vUV=(vec2(mod(info.x,cols),floor(info.x/cols))+.25+uv*.5)/cols;
   vMat=vec3(info.x,info.z/255.,info.w/128.);
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`
 
 export const terrainFS=common+shadow+`
-varying vec2 vUV;
+varying vec2 vUV,vQuad;
 varying vec3 vP, vN;
 varying vec3 vMat;
 uniform sampler2D uAtlas;
@@ -130,7 +136,8 @@ void main(){
   float id=floor(vMat.x+.5);
 
   vec4 tex=texture(uAtlas,vUV);
-  vec3 base=tex.rgb*(.25+.75*vMat.z);
+  bool lamp=vMat.z>=2.;
+  vec3 base=tex.rgb*(.25+.75*mod(vMat.z,2.));
   vec3 D=vP-cameraPosition;
   float dist=length(D);
   D/=dist;
@@ -165,7 +172,7 @@ void main(){
     light+=vec3(.35,.21,.074)*gloss*sh*(1.-uNight);
   }
   vec3 col=base*(light+glow*(.57+1.2*uNight));
-  if(id==8.)col=tex.rgb*vec3(1.27,1.18,1.14)+vec3(.095,.034,.011);
+  if(lamp)col=tex.rgb*vec3(1.27,1.18,1.14)+vec3(.095,.034,.011);
   if((id==12.||id==13.||id==16.))col+=base*vec3(.305,.135,.02)*(1.-uNight);
   if(vP.y<SEA){
     float depth=SEA-vP.y;
@@ -181,9 +188,17 @@ void main(){
   col=mix(col,haze,scatter);
   col+=vec3(1.,.576,.26)*pow(towards,18.)*(.34*uDusk+.04)*min(dist*.013,.81);
   col=mix(col,horizon(towards),smoothstep(109.-40.*uLow,181.-68.*uLow,dist));
-  if(all(lessThan(abs(vP-uHit),vec3(.5001)))){
-    vec3 edge=abs(vP-uHit)*(1.-abs(n));
-    col=mix(col,vec3(.829,1.,.96),.07+.81*smoothstep(.48,.492,max(edge.x,max(edge.y,edge.z))));
+  float alpha=1.;
+  #ifdef GLASS
+    float sheen=pow(1.-sat(dot(-D,n)),3.);
+    col=mix(col,tex.rgb,.3)+vec3(.12,.17,.22)*sheen;
+    alpha=mix(tex.a,.86,.45*sheen);
+  #endif
+  if(uReflect<.5&&all(equal(floor(vP-n*.001)+.5,uHit))){
+    vec2 edge=abs(vQuad-.5);
+    float outline=smoothstep(.47,.49,max(edge.x,edge.y));
+    col=mix(col,vec3(.829,1.,.96),.07+.81*outline);
+    alpha=max(alpha,outline);
   }
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(col,alpha);
 }`

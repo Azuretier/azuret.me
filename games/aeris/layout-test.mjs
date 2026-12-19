@@ -1,4 +1,5 @@
 import {chromium} from './browser.mjs'
+import {BLOCK_COUNT,names,recipes} from './src/blocks.js'
 import {openGame,saveKey} from './sandbox-browser.mjs'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -31,7 +32,7 @@ async function checkPalette(page,touch){
     const buttons=[...grid.querySelectorAll(':scope > button')]
     const clipped=[]
     for(const button of buttons){
-      const label=[...button.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())||button.querySelector('span')
+      const label=button.querySelector('span')
       if(!label){clipped.push(button.textContent);continue}
       const range=document.createRange()
       range.selectNodeContents(label)
@@ -50,20 +51,75 @@ async function checkPalette(page,touch){
     }
     const rect=last.getBoundingClientRect(),area=panel.getBoundingClientRect()
     const x=rect.left+rect.width/2,y=rect.top+rect.height/2
-    return {count:buttons.length,clipped,label:last.textContent,x,y,
+    return {ids:buttons.map(b=>+b.dataset.tile),clipped,label:last.querySelector('span').textContent,x,y,
       overflow:Math.max(panel.scrollWidth-panel.clientWidth,grid.scrollWidth-grid.clientWidth),
       accessible:!last.disabled&&rect.left>=area.left&&rect.right<=area.right&&rect.top>=area.top&&rect.bottom<=area.bottom&&last.contains(document.elementFromPoint(x,y))}
   },touch)
   const size=JSON.stringify(page.viewportSize())
-  assert.equal(result.count,32,size)
+  assert.deepEqual(result.ids,Array.from({length:32},(_,i)=>i+1),size)
   assert.ok(result.overflow<=1,'Palette overflow at '+size)
   assert.deepEqual(result.clipped,[],'Clipped names at '+size)
-  assert.match(result.label,/モザイク/)
+  assert.equal(result.label,'モザイク')
   assert.ok(result.accessible,'Last palette entry unreachable at '+size)
   // The render loop is frozen. Send input directly to the measured position.
   if(touch)await page.touchscreen.tap(result.x,result.y)
   else await page.mouse.click(result.x,result.y)
   assert.ok(await page.evaluate(()=>document.body.matches('.playing')&&document.querySelector('#bar button.selected').dataset.tile==='32'),size)
+}
+
+async function checkCatalog(page,touch){
+  const queries=[['ガラス',33],['ハーフ',41],['階段',65],['フェンス',89],['ドア',105]]
+  const result=await page.evaluate(({touch,queries,count})=>{
+    const el=s=>document.querySelector(s)
+    const ids=()=>[...document.querySelectorAll('#palette > button')].map(b=>+b.dataset.tile)
+    const search=el('#blockSearch')
+    const filter=value=>{
+      search.value=value
+      search.dispatchEvent(new Event('input',{bubbles:true}))
+      return ids()
+    }
+    el(touch?'#blocksMobile':'#materials').click()
+    el('#blockPrev').click()
+    const last=ids()
+    el('#blockNext').click()
+    const pages=[]
+    for(let i=0;i<count;i+=32){
+      if(i)el('#blockNext').click()
+      pages.push(ids())
+    }
+    const categories=document.querySelectorAll('#blockCategories button')
+    categories[1].click()
+    const category=ids()
+    categories[2].click()
+    const timberSteps=filter('ひのき')
+    categories[0].click()
+    const timber=ids()
+    const first=filter('')
+    const filtered=queries.map(([query])=>filter(query))
+    el('#palette [data-tile="105"]').click()
+    const door=el('#bar button.selected').dataset.tile
+    el(touch?'#blocksMobile':'#materials').click()
+    const reopened=ids()
+    const reset=filter('')
+    el('#palette [data-tile="32"]').click()
+    return {last,pages,category,timberSteps,timber,first,filtered,door,reopened,reset}
+  },{touch,queries,count:BLOCK_COUNT})
+  const all=Array.from({length:BLOCK_COUNT},(_,i)=>i+1)
+  const blockPage=id=>all.slice(Math.floor((id-1)/32)*32,Math.ceil(id/32)*32)
+  assert.deepEqual(result.last,blockPage(BLOCK_COUNT))
+  result.pages.forEach((ids,i)=>assert.deepEqual(ids,blockPage(1+i*32)))
+  assert.ok(result.category.length>0&&result.category.length<=32)
+  assert.notDeepEqual(result.category,result.first)
+  assert.deepEqual(result.timberSteps,[489])
+  assert.deepEqual(result.timber,all.filter(n=>names[n].includes('ヒノキ')))
+  assert.deepEqual(result.first,blockPage(1))
+  queries.forEach(([query,id],i)=>{
+    assert.ok(result.filtered[i].includes(id),query)
+    assert.deepEqual(result.filtered[i],all.filter(n=>names[n].includes(query)).slice(0,32))
+  })
+  assert.equal(result.door,'105')
+  assert.deepEqual(result.reopened,blockPage(105))
+  assert.deepEqual(result.reset,blockPage(1))
 }
 
 try{
@@ -74,7 +130,13 @@ try{
     const mode=el('#modeName').textContent
     click('#journey')
     click('[data-mode=survival]')
+    const recipeKeys=()=>[...document.querySelectorAll('[data-recipe]')].map(b=>b.dataset.recipe)
+    const initialRecipes=recipeKeys()
     click('[data-recipe=planks]')
+    const search=el('#craftSearch')
+    search.value='モザイク'
+    search.dispatchEvent(new Event('input',{bubbles:true}))
+    const filteredRecipes=recipeKeys()
     click('[data-recipe=mosaic]')
     click('#eat')
     click('#resume')
@@ -83,12 +145,14 @@ try{
     }
     click('#gear') // Pause flushes any pending inventory changes.
     click('#resume')
-    return {mode,backup:JSON.parse(localStorage.getItem(key+':legacy')),save:JSON.parse(localStorage.getItem(key)),
+    return {mode,initialRecipes,filteredRecipes,backup:JSON.parse(localStorage.getItem(key+':legacy')),save:JSON.parse(localStorage.getItem(key)),
       slots:el('#bar').children.length,active:document.body.matches('.playing.survival')}
   },saveKey)
   assert.equal(state.mode,'クリエイティブ')
   assert.deepEqual(state.backup,legacy)
-  assert.equal(state.save.version,6)
+  assert.equal(state.save.version,7)
+  for(const [key,recipe] of recipes)if(recipe.id<=32)assert.ok(state.initialRecipes.includes(key),key)
+  assert.ok(state.filteredRecipes.includes('mosaic')&&!state.filteredRecipes.includes('planks'))
   assert.equal(state.save.inventory[3],0)
   assert.equal(state.save.inventory[4],0)
   assert.equal(state.save.inventory[32],2)
@@ -119,6 +183,7 @@ try{
     })
     if(issues.length)errors.push({width,height,issues})
     if(width===320&&height===517||height===261)await checkPalette(page,true)
+    if(width===320&&height===517)await checkCatalog(page,true)
   }
   const switched=await page.evaluate(key=>{
     const el=s=>document.querySelector(s)
@@ -133,6 +198,7 @@ try{
   const desktop=await boot(false)
   await desktop.evaluate(()=>document.querySelector('#start').click())
   await checkPalette(desktop,false)
+  await checkCatalog(desktop,false)
   assert.deepEqual(errors,[])
-  console.log('Legacy save migration, two worlds, crafting, 32 blocks, desktop and',sizes.length,'touch layouts passed')
+  console.log('Legacy save migration, two worlds, crafting,',BLOCK_COUNT,'blocks, desktop and',sizes.length,'touch layouts passed')
 }finally{await browser.close()}

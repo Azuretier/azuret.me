@@ -10,6 +10,7 @@
     "test:party": "npm run build && node network-test.mjs --four && node network-test.mjs --manual --edits && node network-test.mjs --public",
     "test:render": "npm run build && node render-test.mjs",
     "test:chrome": "npm run build && node playtest.mjs && node mobiletest.mjs",
+    "test:shapes": "npm run build && node shape-browser.mjs",
     "test:edge": "npm run build && node playtest.mjs --edge",
     "dev": "npm run build && node serve.mjs",
     "preview": "node serve.mjs",

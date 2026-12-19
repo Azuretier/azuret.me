@@ -158,3 +158,27 @@
 .keyGrid>*{margin:0;background:#153355;padding:.68em 1em}
 .keyGrid dt{color:#91fff0}
 .padControl #panel button:focus{outline:3px solid #fff6af}
+
+.catalogTools{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;margin:3px 3px 8px}
+#panel .catalogTools input{min-width:0;width:100%;height:38px;padding:0 12px;font-size:16px;background:#091d3b;color:#f3fbff;border:1px solid #90ceff60;border-radius:8px;user-select:text}
+.catalogTools input::placeholder{font-size:14px;color:var(--muted)}
+#panel .catalogTools button{font:800 24px/1 sans-serif;height:38px;width:42px;padding:0 0 4px}
+.catalogTools span{font:700 13px/1 var(--mono);min-width:7ch;text-align:center;color:var(--mint)}
+#blockCategories{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;padding:4px;margin:-3px -1px 1px;scrollbar-color:#77bdd866 transparent}
+#panel #blockCategories button{flex:none;font-size:.92em;min-height:34px;padding:4px 1em;border-radius:20px}
+#panel :is(#palette,#craftList)>p{grid-column:1/-1;text-align:center}
+#palette button span{padding:0 2px;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+#panel #craftList small{word-break:normal}
+@media(max-width:620px),(max-height:450px){
+  #panel #blockCategories button{padding:3px .8em;min-height:32px;font-size:12px}
+  .catalogTools{gap:4px;margin:2px 3px 5px}
+  #panel .catalogTools button{width:34px;height:34px}
+  #panel .catalogTools input{height:34px;padding:0 6px}
+  .catalogTools span{font-size:11px}
+  .catalogTools input::placeholder{font-size:12px}
+}
+@media(min-width:960px) and (min-height:650px){
+  #panel [data-page=blocks]{container-type:size}
+  #panel #palette canvas{width:min(69%,clamp(40px,25cqh - 77px,100px))}
+  #panel #palette button{padding:4px 0 6px}
+}

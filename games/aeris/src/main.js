@@ -5,7 +5,9 @@ import {Renderer} from './renderer.js'
 import {makeTiles,icon,names,initialSlots} from './tiles.js'
 import {svg} from './icons.js'
 import {Journey,validSave,SAVE_VERSION} from './journey.js'
-import {BLOCK_COUNT,validBlock,recipes} from './blocks.js'
+import {catalog} from './catalog.js'
+import {planEdit,intersectsChanges,canMerge} from './shapes.js'
+import {BLOCK_COUNT,validBlock,blockId,recipes} from './blocks.js'
 import {Controller} from './controller.js'
 import {ask,moveFocus,mark} from './screens.js'
 import {Party} from './party.js'
@@ -54,6 +56,7 @@ function boot(){
   sound.setEnabled(cfg.sound)
   const view=new Renderer(canvas,world,tex,cfg)
   const player=new Player({world,canvas,onAction:edit,onPick:pick,onPause:()=>menu('settings',true),onSelect:select,onFlight:flight})
+  player.canMerge=hit=>canMerge(hit,cfg.slots[cfg.selected])
   player.sensitivity=cfg.sensitivity
   player.portrait=innerWidth<innerHeight*.8
   let fallen=false,statusTime=0
@@ -111,27 +114,36 @@ function boot(){
   }
   addEventListener('pagehide',write)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)write()})
-  function edit(kind,x,y,z,id){
+  function edit(kind,x,y,z,id,hit){
     if(party?.paused)return false
-    const block=kind==='dig'?0:cfg.slots[cfg.selected]
+    const item=kind==='place'?cfg.slots[cfg.selected]:0
+    const upper=kind==='place'&&(hit.ny<0||hit.ny===0&&hit.fy>.5)
     if(party?.guest){
-      party.edit(x,y,z,block)
+      party.edit(x,y,z,item,kind,upper)
       return party.canBuild
     }
-    if(block&&party?.taken(x,y,z)){toast('仲間がいる場所には置けません');return false}
-    if(run.survival){
-      if(block&&!run.spend(block)){toast(names[block]+' が足りません');return false}
-      if(!block){
-        if(run.harvest(id)==='fruit')toast('リンゴ ＋1')
-        else if(!cfg.slots.includes(id))toast(names[id]+' ＋1　'+(mobile?'ブロック一覧で選択':'E で選択'))
+    const plan=planEdit(world,kind,x,y,z,item,player.yaw,upper)
+    if(!plan)return false
+    const {changes,spend,drop,count}=plan
+    if(intersectsChanges(world,changes,player))return false
+    if(party?.takenChanges(world,changes)){toast('仲間がいる場所は変更できません');return false}
+    if(run.survival&&kind!=='use'){
+      if(spend&&!run.spend(spend)){toast(names[spend]+' が足りません');return false}
+      if(drop){
+        let fruit=false
+        for(let i=0;i<count;i++)if(run.harvest(drop)==='fruit')fruit=true
+        if(fruit)toast('リンゴ ＋1')
+        else if(!cfg.slots.includes(drop))toast(names[drop]+' ＋'+count+'　'+(mobile?'ブロック一覧で選択':'E で選択'))
       }
       updateBar()
     }
-    world.edit(x,y,z,block)
-    party?.block(x,y,z,block)
+    for(const change of changes){
+      world.edit(...change)
+      party?.block(...change)
+    }
     view.invalidate()
-    if(!block)view.burst(x,y,z,id)
-    sound.effect(kind,block||id)
+    if(drop)view.burst(x,y,z,drop)
+    sound.effect(kind==='use'?'place':kind,item||blockId(id))
     save()
   }
   function flight(enabled){
@@ -170,8 +182,8 @@ function boot(){
     $('#selected').textContent=names[cfg.slots[cfg.selected]]
     $('#openCraft').hidden=!run.survival
     $('#blockTotal').hidden=run.survival
-    all('#palette button').forEach((el,i)=>{
-      const id=i+1,selected=id===cfg.slots[cfg.selected],slot=selected?cfg.selected:cfg.slots.indexOf(id)
+    all('#palette button').forEach(el=>{
+      const id=+el.dataset.tile,selected=id===cfg.slots[cfg.selected],slot=selected?cfg.selected:cfg.slots.indexOf(id)
       el.classList.toggle('active',selected)
       el.setAttribute('aria-pressed',selected)
       el.querySelector('i').textContent=slot<0?'':slot+1
@@ -184,9 +196,10 @@ function boot(){
     $('#bar').append(el)
   })
   $('#blockTotal').textContent=BLOCK_COUNT+'種類'
-  names.forEach((name,id)=>{
-    if(!id)return
-    const el=document.createElement('button')
+  const openPalette=catalog('block','palette',Array.from({length:BLOCK_COUNT},(_,i)=>i+1),id=>{
+    const name=names[id],el=document.createElement('button')
+    el.dataset.tile=id
+    el.setAttribute('aria-label',name)
     const label=document.createElement('span')
     label.textContent=name
     const digit=document.createElement('i')
@@ -200,8 +213,8 @@ function boot(){
       if(wasActive)play()
       else closeMenu()
     }
-    $('#palette').append(el)
-  })
+    return el
+  },updateBar)
   const controller=new Controller(()=>({player,menuPage,run,fallen}),{menu,play,back,select,camera,eat})
   button('#online',()=>menu('online'))
   function camera(index){
@@ -234,7 +247,7 @@ function boot(){
     player.reset()
     enterWorld()
     if(!party?.guest&&!keepDisk){dirty=true;write();party?.change()}
-    if(menuPage==='journey')journeyPanel()
+    if(menuPage==='journey')openRecipes(cfg.slots[cfg.selected])
   }
   function eat(){
     if(party?.guest){party.input('eat');return}
@@ -323,12 +336,14 @@ function boot(){
   all('[data-cam]').forEach(el=>el.onclick=()=>camera(+el.dataset.cam))
   button('#openCraft',()=>{
     menu('journey',wasActive)
-    const match=[...recipes].find(([,item])=>item.id===cfg.slots[cfg.selected])
-    const entry=match?$('[data-recipe="'+match[0]+'"]'):$('.craftHead')
+    const match=craftKeys.get(cfg.slots[cfg.selected])
+    const entry=match?$('[data-recipe="'+match+'"]'):$('.craftHead')
     entry.scrollIntoView({block:'start'})
     if(match&&!entry.disabled)entry.focus({preventScroll:true})
   })
-  for(const [key,{id,count}] of recipes){
+  const craftKeys=new Map([...recipes].map(([key,{id}])=>[id,key]))
+  const openRecipes=catalog('craft','craftList',[...craftKeys.keys()],id=>{
+    const key=craftKeys.get(id),{count}=recipes.get(key)
     const el=document.createElement('button')
     el.dataset.recipe=key
     const label=document.createElement('span')
@@ -342,8 +357,8 @@ function boot(){
       toast(message,1300)
       updateBar();journeyPanel();save()
     }
-    $('#craftList').append(el)
-  }
+    return el
+  },journeyPanel)
   function updateSettings(){
     $('#lightModes').parentElement.hidden=!!party?.guest
     all('[data-cam]').forEach(el=>el.classList.toggle('active',+el.dataset.cam===cfg.camera))
@@ -429,7 +444,8 @@ function boot(){
       $('#close').focus({preventScroll:true})
     }
     menuPage=page
-    if(page==='journey'){$('#crafted').textContent='';journeyPanel()}
+    if(page==='blocks')openPalette(cfg.slots[cfg.selected])
+    if(page==='journey'){$('#crafted').textContent='';openRecipes(cfg.slots[cfg.selected])}
     if(page==='online')party?.lobby.render()
     $('#panelTitle').textContent=({settings:started?'設定':'ゲーム設定',blocks:'ブロック一覧',keys:'操作方法',journey:'ワールド',online:'マルチプレイ'})[page]
     all('[data-page]').forEach(el=>el.hidden=el.dataset.page!==page)
@@ -499,6 +515,12 @@ function boot(){
       return
     }
     if(e.target.closest?.('input,textarea,select'))return
+    if((k==='PageDown'||k==='PageUp')&&(menuPage==='blocks'||menuPage==='journey'&&run.survival)){
+      e.preventDefault()
+      const prefix=menuPage==='blocks'?'#block':'#craft'
+      $(prefix+(k==='PageDown'?'Next':'Prev')).click()
+      return
+    }
     if(!player.active&&k.startsWith('Arrow')){
       moveFocus(menuPage?$('#panel'):$('#titleScreen'),k)
       e.preventDefault()
@@ -576,7 +598,7 @@ function boot(){
       const old=world.get(x,y,z)
       if(old===id)return
       world.edit(x,y,z,id)
-      if(!id)view.burst(x,y,z,old)
+      if(!id)view.burst(x,y,z,blockId(old))
       view.invalidate()
       if(!party.guest){
         save()

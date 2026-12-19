@@ -1,13 +1,13 @@
 import * as T from 'three'
-import {names,colors,GRASS_SIDE,LOG_END,faceTile} from './blocks.js'
+import {names,colors,GRASS_SIDE,LOG_END,faceTile,shapeOf,finishOf,ATLAS_COLS} from './blocks.js'
 import {paintBlock} from './patterns.js'
+import {paintFinish} from './finishes.js'
+import {boxesFor,doorTopState} from './shapes.js'
 
 export {names,colors}
 export const initialSlots = [1,3,5,7,6,4,9,8]
-const rgba = (s,b=1) => {
-  const n = parseInt(s,16)
-  return [(n>>16)*b,((n>>8)&255)*b,(n&255)*b,255]
-}
+const atlasSize=32*ATLAS_COLS
+
 function paintOriginal(id,put,rand){
   const m = Array.from({length:64},()=>rand()-.5)
   const v = Array.from({length:16},()=>rand()-.5)
@@ -59,52 +59,104 @@ function paintOriginal(id,put,rand){
   }
 }
 
-export function makeTiles() {
-  const atlas = new Uint8ClampedArray(256*256*4)
+// Build one atlas for both the world and the item previews. Each face has
+// eight pixels of clamped padding on all sides to keep its mipmaps clean.
+export function makeAtlas(){
+  if(colors.length>ATLAS_COLS**2)throw Error('Block atlas is full')
+  const atlas=new Uint8ClampedArray(atlasSize*atlasSize*4)
+  const pixels=new Uint8ClampedArray(16*16*4)
   let state=414772
   function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
-  const tiles=[]
-  // Paint the original faces first so they keep their seeded speckles.
-  const order=[...names.keys()]
+  function put(x,y,s,b=1,alpha=1){
+    const n=parseInt(s,16),offset=4*(x+y*16)
+    pixels[offset]=(n>>16)*b
+    pixels[offset+1]=((n>>8)&255)*b
+    pixels[offset+2]=(n&255)*b
+    pixels[offset+3]=alpha*255
+  }
+  // Preserve the exact random sequence of the first 32 materials, including
+  // the two special faces that predate the brick and stone patterns.
+  const order=Array.from({length:33},(_,id)=>id)
   order.splice(17,0,GRASS_SIDE,LOG_END)
-  for (const id of order) {
-    const pixels = new Uint8ClampedArray(16*16*4)
-    const put=(x,y,s,b=1)=>{if(x>=0&&x<16&&y>=0&&y<16)pixels.set(rgba(s,b),4*(x+y*16))}
+  for(let i=33;i<colors.length;i++){
+    if(i!==GRASS_SIDE&&i!==LOG_END&&finishOf(i)!=='alias')order.push(i)
+  }
+  const words=new Uint32Array(pixels.buffer),output=new Uint32Array(atlas.buffer)
+  for(const id of order){
     if(id<=16||id===GRASS_SIDE||id===LOG_END)paintOriginal(id,put,rand)
-    else paintBlock(id,colors[id],put,rand)
-    const c=document.createElement('canvas');c.width=c.height=16
-    const ctx=c.getContext('2d')
-    const buf=ctx.createImageData(16,16)
-    for(let j=0;j<16;j++)buf.data.set(pixels.subarray(j*64,j*64+64),(15-j)*64)
-    ctx.putImageData(buf,0,0)
-    tiles[id]=c
-    for(let y=0;y<32;y++) for(let x=0;x<32;x++){
-      const src=4*(Math.max(0,Math.min(15,x-8))+16*Math.max(0,Math.min(15,y-8)))
-      const dst=4*(x+(id%8)*32+256*(y+(id>>3)*32))
-      atlas.set(pixels.subarray(src,src+4),dst)
+    else if(id<=32)paintBlock(id,colors[id],put,rand)
+    else paintFinish(finishOf(id),colors[id],put,rand)
+    const start=32*((id%ATLAS_COLS)+Math.floor(id/ATLAS_COLS)*atlasSize)
+    for(let y=0;y<32;y++){
+      const src=16*Math.max(0,Math.min(15,y-8)),dst=start+y*atlasSize
+      output.fill(words[src],dst,dst+8)
+      output.set(words.subarray(src,src+16),dst+8)
+      output.fill(words[src+15],dst+24,dst+32)
     }
   }
-  const tex=new T.DataTexture(new Uint8Array(atlas.buffer),256,256)
+  return atlas
+}
+
+export function makeTiles(){
+  const atlas=makeAtlas()
+  const tex=new T.DataTexture(new Uint8Array(atlas.buffer),atlasSize,atlasSize)
   tex.magFilter=T.NearestFilter
   tex.minFilter=T.LinearMipmapLinearFilter
   tex.generateMipmaps=true
   tex.needsUpdate=true
+
+  // Create a single source canvas rather than hundreds of small contexts.
+  const tiles=document.createElement('canvas')
+  tiles.width=tiles.height=atlasSize
+  const ctx=tiles.getContext('2d')
+  const buf=ctx.createImageData(atlasSize,atlasSize)
+  for(let j=0;j<atlasSize;j++){
+    const row=j*atlasSize*4
+    buf.data.set(atlas.subarray(row,row+atlasSize*4),(atlasSize-1-j)*atlasSize*4)
+  }
+  ctx.putImageData(buf,0,0)
   return {tex,tiles}
 }
 
-export function icon(tiles,id) {
+export function icon(tiles,id){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=112
   const c=canvas.getContext('2d')
   c.imageSmoothingEnabled=false
-  const side=faceTile(id,2)
-  function draw(tile,a,b,d,e,x,y,shade){
-    c.setTransform(a,b,d,e,x,y)
-    c.drawImage(tiles[tile],0,0,16,16)
-    c.fillStyle=shade;c.fillRect(0,0,16,16)
+  const shape=shapeOf(id)
+  const boxes=boxesFor(null,0,0,0,id)
+  // The preview uses the same local geometry as the placed block. Turn
+  // thin vertical pieces a little more face-on to show their details.
+  const [,y0,z0,,y1,z1]=boxes[0]
+  const panel=['door','gate','pane','fence','wall'].includes(shape)
+  const ax=panel?80:48,az=panel?24:48
+  const slope=panel?.33:.5,ay=shape==='door'?42:55.2
+  const cx=.5,cz=panel?(z0+z1)/2:.5
+  const cy=shape==='door'?1:shape==='slab'||shape==='carpet'||shape==='trapdoor'?(y0+y1)/2:.5
+  const projectX=(x,z)=>56+(x-cx)*ax-(z-cz)*az
+  const projectY=(x,y,z)=>54.6+((x-cx)*az+(z-cz)*ax)*slope-(y-cy)*ay
+  function face(tile,x,y,z,dx,dy,ex,ey,u,v,w,h,tint){
+    const sx=(tile%ATLAS_COLS)*32+8,sy=atlasSize-Math.floor(tile/ATLAS_COLS)*32-24
+    c.setTransform(dx,dy,ex,ey,projectX(x,z),projectY(x,y,z))
+    c.drawImage(tiles,sx+16*u,sy+16*v,16*w,16*h,0,0,w,h)
+    c.fillStyle=tint
+    c.fillRect(0,0,w,h)
   }
-  draw(side,3,1.5,0,3.45,8,27,'#33170015')
-  draw(side,3,-1.5,0,3.45,56,51,'#020b285c')
-  draw(faceTile(id,0),3,1.5,-3,1.5,56,3,'#ffffdd26')
+  function draw(state,parts,offset){
+    // Paint rear parts first, then the ones closer to the viewer.
+    const depth=([x,y,z,X,Y,Z])=>(x+X)*az+(z+Z)*ax+(y+Y)*ay
+    const ordered=parts.length>1?[...parts].sort((a,b)=>depth(a)-depth(b)):parts
+    for(const [x,y,z,X,Y,Z] of ordered){
+      const top=offset+Y,w=X-x,h=Y-y,d=Z-z
+      face(faceTile(state,4),x,top,Z,ax,az*slope,0,ay,x,1-Y,w,h,'#33170015')
+      face(faceTile(state,2),X,top,Z,az,-ax*slope,0,ay,1-Z,1-Y,d,h,'#020b285c')
+      face(faceTile(state,0),x,top,z,ax,az*slope,-az,ax*slope,x,z,w,d,'#ffffdd26')
+    }
+  }
+  draw(id,boxes,0)
+  if(shape==='door'){
+    const upper=doorTopState(id)
+    draw(upper,boxesFor(null,0,0,0,upper),1)
+  }
   return canvas
 }

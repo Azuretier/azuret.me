@@ -111,6 +111,11 @@ export class Controller{
     if(tap(9)){actions.play();return}
     if(tap(1)){actions.back();return}
     const panel=$('#panel')
+    if((tap(6)||tap(7))&&(menuPage==='blocks'||menuPage==='journey'&&run.survival)){
+      const prefix=menuPage==='blocks'?'#block':'#craft'
+      $(prefix+(tap(7)?'Next':'Prev')).click()
+      return
+    }
     if(tap(4)||tap(5)){
       const tabs=[...panel.querySelectorAll('[data-tab]')].filter(el=>el.offsetWidth&&!el.disabled)
       if(!tabs.length)return
