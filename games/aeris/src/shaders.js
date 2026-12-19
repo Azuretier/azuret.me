@@ -77,9 +77,8 @@ void main(){
 }`
 
 export const shadowVS=`
-attribute vec4 info;
 void main(){
-  gl_Position=info.y>5.5?vec4(2.,2.,2.,1.):projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
 export const shadowFS=`
 void main(){gl_FragColor=vec4(1.);}
@@ -105,8 +104,7 @@ attribute vec4 info;
 varying vec2 vUV;
 varying vec3 vP, vN;
 varying vec3 vMat;
-uniform float uTime;
-const vec3 normals[7]=vec3[7](vec3(0,1,0),vec3(0,-1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,1,0));
+const vec3 normals[6]=vec3[6](vec3(0,1,0),vec3(0,-1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
   int i=gl_VertexID&3;
   vec2 uv=vec2(i==1||i==2?1.:0.,i>1?1.:0.);
@@ -114,7 +112,6 @@ void main(){
   vP=position;
   vN=normals[int(info.y)];
   vMat=vec3(info.x,info.z/255.,info.w/128.);
-  if(info.y>5.5)vP.x+=uv.y*(.047*sin(uTime*1.79+vP.x*.6+vP.z*1.69)+.024*sin(uTime*2.38+vP.x*1.97));
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`
 
@@ -129,12 +126,9 @@ uniform vec3 uHit;
 void main(){
   if(uReflect>.5 && vP.y<SEA-.025)discard;
   float id=floor(vMat.x+.5);
-  bool plant=id>19.;
 
   vec4 tex=texture(uAtlas,vUV);
-  if(plant&&tex.a<.42)discard;
   vec3 base=tex.rgb*(.25+.75*vMat.z);
-  if (plant)base/=max(.65,tex.a);
   vec3 D=vP-cameraPosition;
   float dist=length(D);
   D/=dist;
@@ -144,7 +138,7 @@ void main(){
   float angle=dot(n,uSun);
   float lambert=sat((angle+.045)*1.15);
   if(n.y>.9)lambert=max(lambert,.68);
-  if(leaf||plant)lambert=.27+.76*lambert;
+  if(leaf)lambert=.27+.76*lambert;
   float ao=vMat.y;
   vec3 glow=vec3(0.);
   if(dist<55.)for(int i=0;i<4;i++){
@@ -160,16 +154,15 @@ void main(){
   sunColor=mix(sunColor,vec3(.269,.395,.546),uNight);
   vec3 light=(ambient+sh*lambert*sunColor)*mix(vec3(.085,.197,.31),vec3(1.),ao*ao*.6+.4*ao);
   float gloss=pow(max(dot(D,uSun),0.),6.);
-  if(id==1.||id==17.||plant){
+  if(id==1.||id==17.){
     float patchValue=noise2(vP.xz*.18);
     base*=vec3(.83+patchValue*.37,.95+patchValue*.115,.94+patchValue*.105);
     light+=vec3(.16,.105,.015)*sh*gloss;
   }
-  if(leaf||plant){
+  if(leaf){
     light+=vec3(.35,.21,.074)*gloss*sh*(1.-uNight);
   }
   vec3 col=base*(light+glow*(.57+1.2*uNight));
-  if(id>=24.&&base.b>.36)col+=base*vec3(.34,.59,.58)*(.22+.78*uNight)*smoothstep(.22,.72,base.b);
   if(id==8.)col=tex.rgb*vec3(1.27,1.18,1.14)+vec3(.095,.034,.011);
   if((id==12.||id==13.||id==16.))col+=base*vec3(.305,.135,.02)*(1.-uNight);
   if(vP.y<SEA){
@@ -186,7 +179,7 @@ void main(){
   col=mix(col,haze,scatter);
   col+=vec3(1.,.576,.26)*pow(towards,18.)*(.34*uDusk+.04)*min(dist*.013,.81);
   col=mix(col,horizon(towards),smoothstep(109.-40.*uLow,181.-68.*uLow,dist));
-  if(!plant&&all(lessThan(abs(vP-uHit),vec3(.5001)))){
+  if(all(lessThan(abs(vP-uHit),vec3(.5001)))){
     vec3 edge=abs(vP-uHit)*(1.-abs(n));
     col=mix(col,vec3(.829,1.,.96),.07+.81*smoothstep(.48,.492,max(edge.x,max(edge.y,edge.z))));
   }

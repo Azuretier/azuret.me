@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: url },
   openGraph: {
     title, description, url, type: 'website', siteName: siteIdentity.name, locale: 'ja_JP',
-    images: [{ url: image, width: 960, height: 540, alt: '琥珀の入り江を見渡すプレイヤーと夕日に照らされた木々' }],
+    images: [{ url: image, width: 960, height: 540, alt: '夕暮れの入り江と対岸の灯台を見渡すプレイヤー' }],
   },
   twitter: { card: 'summary_large_image', title, description, images: [image] },
 }

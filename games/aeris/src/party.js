@@ -1,9 +1,9 @@
 import {Lobby} from './lobby.js'
 import {VERSION} from './link.js'
 import {Peer,intersects,pose,int} from './peer.js'
-import {loadProgress,stats,applyStats,mapChunk,maxEdits} from './sync.js'
+import {loadProgress,stats,applyStats,mapChunk} from './sync.js'
 import {trace} from './player.js'
-import {HALF,HEIGHT} from './world.js'
+import {HALF,HEIGHT,MAX_SHARED_CELLS} from './world.js'
 const inside=(x,y,z,id)=>int(x,-HALF,HALF-1)&&int(y,1,HEIGHT-1)&&int(z,-HALF,HALF-1)&&int(id,0,16)
 
 // The host owns the world, edits and per-player inventories. Guests send
@@ -70,14 +70,15 @@ export class Party{
   }
   snapshot(link){
     const {world,run,cfg}=this.ui.get()
-    if(world.edits.size>maxEdits){
+    const count=world.edits.size+(world.harbor?.size||0)
+    if(count>MAX_SHARED_CELLS){
       this.ui.toast('共有できる変更は46万ブロックまでです')
       link.close('overflow');return
     }
     const revision=this.revision
-    link.send(['start',revision,VERSION,link.id,run.mode,world.edits.size,cfg.preset,!!this.lobby.allow])
+    link.send(['start',revision,VERSION,link.id,run.mode,count,cfg.preset,!!this.lobby.allow])
     let rows=[]
-    for(const [cell,id] of world.edits){
+    for(const changes of [world.harbor||[],world.edits])for(const [cell,id] of changes){
       rows.push(cell*32+id)
       if(rows.length===720){
         if(!link.send(['chunk',revision,rows]))return
@@ -154,7 +155,7 @@ export class Party{
     if(!this.guest)return
     const [op,rev,a,b,c,d,f,g]=packet
     if(op==='start'){
-      if(a!==VERSION||!int(rev,1,1e8)||!int(b,2,4)||!int(d,0,maxEdits)||!int(f,0,2))throw Error('version')
+      if(a!==VERSION||!int(rev,1,1e8)||!int(b,2,4)||!int(d,0,MAX_SHARED_CELLS)||!int(f,0,2))throw Error('version')
       this.ready=false;this.seq=rev;this.id=b;this.editAllowed=g===true;this.paused=false
       this.staged={next:loadProgress(c),count:d,blocks:[],preset:f}
       return

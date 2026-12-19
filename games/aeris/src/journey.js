@@ -18,6 +18,7 @@ export class Journey{
   constructor(data={}){
     // Keep the old slot numbers. Slots 1 and 3 round-trip as archives only.
     this.maps=[data.edits,data.ash,data.wild,data.depths].map(rows=>validEdits(rows)?rows:[])
+    this.harbors=[0,1].map(i=>typeof data.harbors?.[i]==='boolean'?data.harbors[i]:null)
     this.survival=data.adventure!==true&&data.survival===true
     this.inventory=Array.from({length:17},(_,i)=>Math.floor(bound(data.inventory?.[i],999)))
     this.rations=Math.floor(bound(data.rations,99,3))
@@ -28,12 +29,15 @@ export class Journey{
   get mode(){return Number(this.survival)}
   get mortal(){return this.survival}
   get index(){return 2*this.mode}
-  capture(world){this.maps[this.index]=Array.from(world.edits)}
+  capture(world){
+    this.maps[this.index]=Array.from(world.edits)
+    this.harbors[this.mode]=!!world.harbor
+  }
   serialize(world){
     this.capture(world)
     const {survival,hp,food,rations,inventory}=this
     const [edits,ash,wild,depths]=this.maps
-    return {version:5,edits,ash,wild,depths,survival,hp,food,rations,inventory}
+    return {version:5,harbors:this.harbors,edits,ash,wild,depths,survival,hp,food,rations,inventory}
   }
   resetHazards(){
     this.air=12

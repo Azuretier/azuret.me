@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {SIZE,HEIGHT,HALF,generate} from './world.js'
+import {buildHarbor,nearHarbor} from './harbor.js'
+import {SIZE,HEIGHT,HALF,MAX_SHARED_CELLS,generate} from './world.js'
 
 const plane=SIZE*SIZE, side=26, count=SIZE/side
 const offset=(x,y,z)=>(y*SIZE+z+HALF)*SIZE+x+HALF
@@ -44,27 +45,6 @@ function quad(flip=false) {
     idx[k++]=i;idx[k++]=i+1;idx[k++]=i+2;idx[k++]=i;idx[k++]=i+2;idx[k++]=i+3
   }
 }
-function plants(x,y,z,h){
-  const center=x+.25+(h&255)/510,cz=z+.25+((h>>8)&255)/510
-  const close=Math.abs(x)<8&&z>13&&z<29
-  const flower=(h%100<(close?22:10))
-  const r=(flower?.64:.41)+((h>>>20)%17)*.017
-  const height=r*(flower?1.1:1)
-  const id=flower?24+((h>>12)&7):20+(h&3)
-  const m=(h>>10)&255
-  const a=m*.02454,dx=r*.6*Math.cos(a),dz=r*.6*Math.sin(a)
-  for(let j=0;j<2;j++){
-    const u=j?-dz:dx,v=j?dx:dz
-    vertex(center-u,y,cz-v,id,6,130,120)
-    vertex(center+u,y,cz+v,id,6,130,120)
-    vertex(center+u,y+height,cz+v,id,6,255,135)
-    vertex(center-u,y+height,cz-v,id,6,255,135)
-    quad()
-    // Only the crossed grass sprites need a back face.
-    idx[k++]=n-2;idx[k++]=n-3;idx[k++]=n-4
-    idx[k++]=n-1;idx[k++]=n-2;idx[k++]=n-4
-  }
-}
 function build(world,ix,iz){
   n=k=0
   const B=world.blocks
@@ -72,7 +52,8 @@ function build(world,ix,iz){
     for(let y=0,j=offset(x,0,z);y<HEIGHT;y++,j+=plane){
       const id=B[j]
       if(!id)continue
-      if((n+32)*3>pos.length||k+60>idx.length){pos=enlarge(pos);aux=enlarge(aux);idx=enlarge(idx)}
+      // Six exposed faces need at most 24 vertices and 36 indices.
+      if((n+24)*3>pos.length||k+36>idx.length){pos=enlarge(pos);aux=enlarge(aux);idx=enlarge(idx)}
       for(let f=0;f<6;f++){
         const {a,b,c,d,corners}=faceInfo[f]
         if(y===0&&b===-1)continue
@@ -89,7 +70,6 @@ function build(world,ix,iz){
         }
         const o=n*4
         quad(aux[o-14]+aux[o-6]>aux[o-10]+aux[o-2])
-        if(f===0&&id===1&&h%13<8&&y>4)plants(x,y+1,z,h)
       }
     }
   }
@@ -103,19 +83,26 @@ function build(world,ix,iz){
 }
 
 export class World{
-  constructor(edits){
+  constructor(edits,harbor){
     const data=generate()
     this.blocks=data.blocks
     this.spawn=data.spawn
     this.half=HALF;this.height=HEIGHT;this.sea=5.72
     this.edits=new Map()
+    // On first load, preserve both existing builds and room for their network snapshot.
+    const clear=harbor??!(Array.isArray(edits)&&edits.some(nearHarbor))
+    const budget=harbor==null&&Array.isArray(edits)?MAX_SHARED_CELLS-edits.length:Infinity
+    this.harbor=clear?buildHarbor(this.blocks,budget):null
     this.chunks=[]
     this.lights=new Set()
     if(Array.isArray(edits))for(const change of edits){
       if(!Array.isArray(change))continue
       const [j,id]=change
       if(!Number.isInteger(j)||j<plane||j>=this.blocks.length||!Number.isInteger(id)||id<0||id>16)continue
-      if(this.blocks[j]!==id){this.edits.set(j,id);this.blocks[j]=id}
+      if(this.blocks[j]!==id){
+        this.harbor?.delete(j)
+        this.edits.set(j,id);this.blocks[j]=id
+      }
     }
     for(let j=0;j<this.blocks.length;j++)if(this.blocks[j]===8)this.lights.add(j)
   }
@@ -134,6 +121,7 @@ export class World{
   edit(x,y,z,id){
     if(![x,y,z,id].every(Number.isInteger)||Math.abs(x+.5)>=HALF||Math.abs(z+.5)>=HALF||y<1||y>=HEIGHT||id<0||id>16)return false
     const j=offset(x,y,z)
+    this.harbor?.delete(j)
     this.blocks[j]=id;this.edits.set(j,id)
     if(id===8)this.lights.add(j)
     else this.lights.delete(j)

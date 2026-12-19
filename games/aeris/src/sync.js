@@ -3,14 +3,14 @@ import {q,int} from './peer.js'
 import {SIZE,HEIGHT} from './world.js'
 
 const layer=SIZE*SIZE
-export const maxEdits=460000
 export function mapChunk(rows){
   if(!Array.isArray(rows)||rows.length>720||!rows.every(n=>int(n,layer*32,layer*HEIGHT*32-1)&&n%32<=16))throw Error('map')
   return rows.map(n=>[n>>>5,n%32])
 }
 export function loadProgress(mode){
   if(!int(mode,0,1))throw Error('mode')
-  return new Journey({survival:mode===1})
+  // The host sends its harbor as regular v5 block edits, including any removals.
+  return new Journey({survival:mode===1,harbors:[false,false]})
 }
 export function stats(run){
   return [q(run.hp),q(run.food),q(run.air),run.rations,run.inventory]

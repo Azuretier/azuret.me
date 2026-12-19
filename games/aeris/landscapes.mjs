@@ -15,7 +15,7 @@ const source=await build({stdin:{contents:`
   window.capture=(mode)=>{
     p.reset()
     p.camera=mode==='free'?0:1
-    if(mode==='free')Object.assign(p,{x:2,y:p.y+6.1,yaw:-.41,pitch:-.41})
+    if(mode==='free')Object.assign(p,{x:8,y:26,z:24,yaw:.04,pitch:-.19})
     view.setPreset(mode==='free'?1:0)
     view.draw(p,.04,7.3)
     const out=document.createElement('canvas')

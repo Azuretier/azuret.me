@@ -61,7 +61,7 @@ export class Player {
     // Saved edits can occupy the original clearing.
     while (this.y < this.world.height && this._solid(this.x, this.y, this.z)) this.y++;
     this.yaw = 0;
-    this.pitch = -0.155;
+    this.pitch = this.world.harbor ? -0.04 : -0.155;
     this.actionTime = this.impactSpeed = 0;
     this.flying = this.wall = false;
     this.vx = this.vy = this.vz = this.speed = 0;

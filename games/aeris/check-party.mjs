@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera} from 'three'
 import {Journey} from './src/journey.js'
+import {World} from './src/mesh.js'
 import {pose,validPose} from './src/peer.js'
 import {VERSION} from './src/link.js'
 import {mapChunk,applyStats,loadProgress} from './src/sync.js'
@@ -45,6 +46,28 @@ function join(host,id){
   host.connected(seat)
   return guest
 }
+test('A guest reconstructs edited harbors and older islands from unique snapshot cells',()=>{
+  for(const harbor of [true,false]){
+    const host=client(harbor),guest=client(false)
+    const world=host.ui.get().world=new World([],harbor)
+    if(harbor){
+      assert.equal(world.get(2,28,-16),8)
+      assert.ok(world.edit(2,28,-16,0))
+    }
+    assert.ok(world.edit(32,52,20,7))
+    assert.ok(world.edit(33,52,20,5))
+    const server={send(){}}
+    guest.connected(server)
+    host.snapshot({id:2,send(packet){guest.read(server,structuredClone(packet));return true}})
+    const {run}=guest.ui.get()
+    const rows=run.maps[run.index]
+    assert.equal(new Set(rows.map(([cell])=>cell)).size,rows.length)
+    if(harbor)assert.equal(new Map(rows).get(index(2,28,-16)),0)
+    assert.equal(run.harbors[run.mode],false)
+    const received=new World(rows,run.harbors[run.mode])
+    assert.deepEqual(received.blocks,world.blocks)
+  }
+})
 test('Four players share edits with host approval, separate inventories and per-mode visits',()=>{
   const host=client(true)
   host.lobby.state='host'

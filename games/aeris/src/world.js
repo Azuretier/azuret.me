@@ -1,5 +1,6 @@
 // Heights refer to the top of a solid column. A block at y occupies [y, y + 1).
 export const SIZE = 208, HALF = SIZE >> 1, HEIGHT = 64
+export const MAX_SHARED_CELLS = 460000
 const plane = SIZE * SIZE
 const column = (x,z) => (z+HALF)*SIZE+x+HALF
 const clamp = x => Math.max(0, Math.min(1, x))

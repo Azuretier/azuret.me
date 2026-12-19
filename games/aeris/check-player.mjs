@@ -67,6 +67,15 @@ const tick = (p,n,hz=60) => {for(let i=0;i<n;i++) p.update(1/hz)};
   assert.deepEqual(restored.spawn,w.spawn);
   assert.equal(restored.get(-HALF,HEIGHT-1,HALF-1),8);
   assert.deepEqual(restored.lights,w.lights);
+  // Swim to the low tread, climb the pier and pass through the arch without flight.
+  const p=new Player({world:restored,canvas});
+  p.start(false);
+  Object.assign(p,{x:-12.5,y:restored.sea-1.24,z:.5,grounded:false});
+  p.setKey('Space',true);
+  p.setKey('KeyW',true);
+  tick(p,360);
+  assert(!p.flying && p.y>=12 && p.z< -15,'swim from the inlet into the courtyard');
+  p.destroy();
 }
 {
   const {p,actions}=fixture();

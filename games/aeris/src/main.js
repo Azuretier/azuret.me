@@ -46,7 +46,7 @@ function boot(){
   }
   let savedGame=!!previous.version||Array.isArray(previous.edits)
   let run=new Journey(previous),party=null
-  let world=new World(run.maps[run.index])
+  let world=new World(run.maps[run.index],run.harbors[run.mode])
   previous=null
   const {tiles,tex}=makeTiles()
   const sound=new Sound()
@@ -216,7 +216,7 @@ function boot(){
   function changeWorld(survival,next=run,keepDisk=false){
     if(next===run)run.capture(world)
     next.survival=survival
-    const fresh=new World(next.maps[next.index])
+    const fresh=new World(next.maps[next.index],next.harbors[next.mode])
     view.replaceWorld(fresh)
     run=next
     world=player.world=fresh
@@ -572,6 +572,18 @@ function boot(){
     const xyz='<span>X</span>'+Math.floor(player.x)+' <span>Y</span>'+Math.floor(player.y)+' <span>Z</span>'+Math.floor(player.z)
     if(xyzStr!==xyz){$('#coords').innerHTML=xyz;xyzStr=xyz}
   }
+  // Frame the harbor beside the title controls without moving the player.
+  const overlook={x:13,eyeY:26.625,z:23,yaw:0,pitch:-.18}
+  const titleScreen=$('#titleScreen')
+  function draw(dt){
+    const {x,eyeY,z}=overlook
+    if(!titleScreen.hidden&&world.harbor&&!world.get(x,Math.floor(eyeY),z)){
+      const aspect=view.camera.aspect
+      overlook.yaw=.26+(aspect<1?0:Math.min(.68,.30*aspect))
+      overlook.pitch=aspect<1?-.29:-.18
+      view.draw(overlook,dt,time)
+    }else view.draw(player,dt,time)
+  }
   let last=performance.now(),time=6,samples=0,elapsed=0
   function tick(now){
     if(lost||document.hidden){last=now;requestAnimationFrame(tick);return}
@@ -592,7 +604,7 @@ function boot(){
     if(!menuPage||party.live)time+=dt
     party.tick(dt,time)
     vitals()
-    if(!menuPage||view.needShadow)view.draw(player,dt,time)
+    if(!menuPage||view.needShadow)draw(dt)
     hud()
     samples++;elapsed+=seconds
     if(elapsed>.55){
@@ -619,7 +631,7 @@ function boot(){
     view.restoreContext();lost=false;title(!fallen);$('#loading').hidden=true
   })
   hud()
-  view.draw(player,0,time)
+  draw(0)
   $('#loading').hidden=true
   if(!menuPage)$('#start').focus({preventScroll:true})
   requestAnimationFrame(tick)
