@@ -44,6 +44,7 @@ export default function LanguageSwitcher() {
       {locales.map((l) => (
         <button
           key={l}
+          data-ga-action="language"
           ref={(el) => {
             if (el) btnRefs.current.set(l, el)
           }}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import dynamic from 'next/dynamic'
 import Nav from './Nav'
 import Footer from './Footer'
@@ -9,6 +9,15 @@ import ProfilesTab from './tabs/ProfilesTab'
 import LinksTab from './tabs/LinksTab'
 import styles from '../app/home.module.css'
 import type { TabKey } from '../types'
+import { recordAction } from '../lib/behavior'
+
+// The initial route already has a page_view. Only count committed changes to public tabs.
+const publicTabViews: Partial<Record<TabKey, string>> = {
+  home: 'view_tab_home',
+  links: 'view_tab_links',
+  profiles: 'view_tab_profiles',
+  h: 'view_tab_hybrid_notes',
+}
 
 /* ── lazy-loaded app components ──────────────────────────── */
 
@@ -44,6 +53,14 @@ function AppLoading() {
 export default function PageShell({ defaultTab = 'home' }: { defaultTab?: TabKey }) {
   const [activeTab, setActiveTab] = useState<TabKey>(defaultTab)
   const [visible, setVisible] = useState(false)
+  const previousTab = useRef(activeTab)
+
+  useEffect(() => {
+    if (previousTab.current === activeTab) return
+    previousTab.current = activeTab
+    const event = publicTabViews[activeTab]
+    if (event) recordAction(event)
+  }, [activeTab])
 
   /* Re-trigger entrance animation on tab change */
   useEffect(() => {
@@ -56,7 +73,7 @@ export default function PageShell({ defaultTab = 'home' }: { defaultTab?: TabKey
   const isAppTab = activeTab === 'l' || activeTab === 'n' || activeTab === 'workout' || activeTab === 'english' || activeTab === 'h'
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-ga-tab={activeTab}>
       {/* ── ambient glow ─────────────────────────────────── */}
       {!isAppTab && <div className={styles.ambientTop} />}
       {!isAppTab && <div className={styles.ambientBottom} />}

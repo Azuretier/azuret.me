@@ -14,6 +14,7 @@ import {
   likeCommentById,
 } from '../../lib/siteApi'
 import { avatarColor, timeAgo } from '../../utils/helpers'
+import { recordAction } from '../../lib/behavior'
 import type { Comment, TabKey } from '../../types'
 
 /* ── about icons ──────────────────────────────────────────── */
@@ -80,11 +81,13 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
   const handleSubmit = async () => {
     if (!author.trim() || !content.trim() || submitting) return
     setSubmitting(true)
+    recordAction('community_comment_submit')
     try {
       await createComment({ author: author.trim(), content: content.trim() })
+      recordAction('community_comment_success')
       setContent('')
       fetchComments()
-    } catch { /* silent */ }
+    } catch { recordAction('community_comment_error') }
     setSubmitting(false)
   }
 
@@ -92,7 +95,10 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
     if (likedIds.has(id)) return
     setLikedIds((prev) => new Set(prev).add(id))
     setComments((prev) => prev.map((c) => (c.id === id ? { ...c, likes: c.likes + 1 } : c)))
-    try { await likeCommentById(id) } catch { /* silent */ }
+    try {
+      await likeCommentById(id)
+      recordAction('community_like_success')
+    } catch { recordAction('community_like_error') }
   }
 
   /* ── about items ──────────────────────────────────────────── */
@@ -298,7 +304,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
       </div>
 
       {/* ── comment wall ─────────────────────────────────── */}
-      <section className={styles.wallSection}>
+      <section className={styles.wallSection} data-ga-private="">
         <div className={styles.compose}>
           <div className={styles.composeRow}>
             <input

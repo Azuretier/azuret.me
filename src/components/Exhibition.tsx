@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { siteIdentity } from '../config/siteConfig'
+import ArtworkFrame, { type Artwork } from './ArtworkFrame'
 import styles from './exhibition.module.css'
 
 interface ExhibitionProps {
-  slug: string
+  slug: Exclude<Artwork, 'aeris'>
   title: string
   duration?: number
   heading?: ReactNode
@@ -57,11 +58,10 @@ export default function Exhibition({ slug, title, duration, heading, children, e
           {editions}
         </div>
       </section>
-      <iframe
+      <ArtworkFrame
+        artwork={slug}
         title={title}
         className={styles.player}
-        src={src}
-        allowFullScreen
       />
     </main>
   )

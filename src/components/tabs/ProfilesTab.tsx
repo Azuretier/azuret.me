@@ -8,6 +8,7 @@ import {
   fetchProfiles as fetchProfilesList,
 } from '../../lib/siteApi'
 import { avatarColor, formatDate } from '../../utils/helpers'
+import { recordAction } from '../../lib/behavior'
 import type { Profile } from '../../types'
 
 /* ── component ──────────────────────────────────────────────── */
@@ -42,6 +43,7 @@ export default function ProfilesTab({ visible }: ProfilesTabProps) {
     setError('')
     setSuccess('')
     setSubmitting(true)
+    recordAction('community_profile_submit')
 
     try {
       await createProfile({
@@ -51,6 +53,7 @@ export default function ProfilesTab({ visible }: ProfilesTabProps) {
         website: website.trim(),
       })
 
+      recordAction('community_profile_success')
       setUsername('')
       setDisplayName('')
       setBio('')
@@ -59,6 +62,7 @@ export default function ProfilesTab({ visible }: ProfilesTabProps) {
       fetchProfiles()
       setTimeout(() => setSuccess(''), 3000)
     } catch (error) {
+      recordAction('community_profile_error')
       if (error instanceof Error) {
         setError(error.message)
       } else {
@@ -95,7 +99,7 @@ export default function ProfilesTab({ visible }: ProfilesTabProps) {
         <h2 className={styles.sectionTitle}>{t.profilesPage.createTitle}</h2>
       </div>
 
-      <section className={styles.formSection}>
+      <section className={styles.formSection} data-ga-private="">
         <div className={styles.formCard}>
           <div className={styles.formTitle}>{t.profilesPage.yourDetails}</div>
           <div className={styles.formSub}>{t.profilesPage.formSub}</div>
@@ -209,7 +213,7 @@ export default function ProfilesTab({ visible }: ProfilesTabProps) {
                   {p.bio && <p className={styles.profileBio}>{p.bio}</p>}
 
                   {p.website && (
-                    <a href={p.website} target="_blank" rel="noopener noreferrer" className={styles.profileWebsite}>
+                    <a data-ga-action="profile_website" href={p.website} target="_blank" rel="noopener noreferrer" className={styles.profileWebsite}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
                       </svg>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import './globals.css'
-import { GoogleAnalytics } from '@next/third-parties/google'
 import CtaAnalytics from '../components/CtaAnalytics'
 import { LanguageProvider } from '../i18n/LanguageContext'
 
@@ -32,7 +31,7 @@ export default function RootLayout({
         <LanguageProvider>
           {children}
         </LanguageProvider>
-        {gaId && <><GoogleAnalytics gaId={gaId} /><CtaAnalytics /></>}
+        {gaId && <CtaAnalytics gaId={gaId} />}
       </body>
     </html>
   )
