@@ -48,16 +48,16 @@ export default function HybridNotesShowcase() {
           </p>
 
           <div className={styles.ctaRow}>
-            <a className={styles.primaryCta} href="/downloads/hybrid-notes-desktop-source.zip" download>
+            <a data-ga-cta="hybrid_hero_desktop" className={styles.primaryCta} href="/downloads/hybrid-notes-desktop-source.zip" download>
               Download Desktop Source
             </a>
-            <a className={styles.secondaryCta} href="/downloads/hybrid-notes-desktop-guide.txt" download>
+            <a data-ga-cta="hybrid_hero_guide" className={styles.secondaryCta} href="/downloads/hybrid-notes-desktop-guide.txt" download>
               Download Setup Guide
             </a>
-            <a className={styles.secondaryCta} href="/downloads/hybrid-notes-edge-extension.zip" download>
+            <a data-ga-cta="hybrid_hero_edge" className={styles.secondaryCta} href="/downloads/hybrid-notes-edge-extension.zip" download>
               Download Edge Extension
             </a>
-            <Link className={styles.ghostCta} href="#preview">
+            <Link data-ga-cta="hybrid_hero_preview" className={styles.ghostCta} href="#preview">
               See the interface
             </Link>
           </div>
@@ -191,13 +191,13 @@ export default function HybridNotesShowcase() {
           </div>
 
           <div className={styles.downloadButtons}>
-            <a className={styles.primaryCta} href="/downloads/hybrid-notes-desktop-source.zip" download>
+            <a data-ga-cta="hybrid_bottom_desktop" className={styles.primaryCta} href="/downloads/hybrid-notes-desktop-source.zip" download>
               Desktop Source
             </a>
-            <a className={styles.secondaryCta} href="/downloads/hybrid-notes-desktop-guide.txt" download>
+            <a data-ga-cta="hybrid_bottom_guide" className={styles.secondaryCta} href="/downloads/hybrid-notes-desktop-guide.txt" download>
               Setup Guide
             </a>
-            <a className={styles.secondaryCta} href="/downloads/hybrid-notes-edge-extension.zip" download>
+            <a data-ga-cta="hybrid_bottom_edge" className={styles.secondaryCta} href="/downloads/hybrid-notes-edge-extension.zip" download>
               Edge Extension
             </a>
           </div>

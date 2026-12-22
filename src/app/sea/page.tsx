@@ -27,9 +27,9 @@ export default function SeaPage() {
       duration={134}
       editions={
         <>
-          <a href="/art/sea.mp4">短編映像を観る</a>
-          <a href="/art/sea-8k.jpg">8K原画をひらく</a>
-          <a href="/art/sea.html" download="一匹の海.html">オフライン版を保存</a>
+          <a data-ga-cta="sea_film" href="/art/sea.mp4">短編映像を観る</a>
+          <a data-ga-cta="sea_print" href="/art/sea-8k.jpg">8K原画をひらく</a>
+          <a data-ga-cta="sea_download" href="/art/sea.html" download="一匹の海.html">オフライン版を保存</a>
         </>
       }
     >

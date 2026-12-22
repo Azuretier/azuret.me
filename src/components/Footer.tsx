@@ -3,10 +3,19 @@
 import styles from './Footer.module.css'
 import { siteIdentity, footerLinks } from '../config/siteConfig'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useSiteLink } from '../lib/useSiteLink'
 import type { TabKey } from '../types'
+
+const footerCtaByLabel: Record<string, string> = {
+  'azuretier.net': 'footer_games',
+  GitHub: 'footer_github',
+  'X (Twitter)': 'footer_x',
+  Discord: 'footer_discord',
+}
 
 export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) => void }) {
   const { t } = useLanguage()
+  const gamesUrl = useSiteLink('footer_games')
 
   const siteLinks: { label: string; tab: TabKey }[] = [
     { label: t.nav.home, tab: 'home' },
@@ -22,7 +31,8 @@ export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) =>
           {footerLinks.resources.links.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              data-ga-cta={footerCtaByLabel[link.label]}
+              href={link.href === 'https://azuretier.net' ? gamesUrl : link.href}
               {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className={styles.footerLink}
             >
@@ -35,6 +45,7 @@ export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) =>
           {footerLinks.social.links.map((link) => (
             <a
               key={link.href}
+              data-ga-cta={footerCtaByLabel[link.label]}
               href={link.href}
               {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className={styles.footerLink}
@@ -48,6 +59,7 @@ export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) =>
           {siteLinks.map((link) => (
             <button
               key={link.tab}
+              data-ga-cta={`footer_${link.tab}`}
               onClick={() => { onTabChange?.(link.tab); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
               className={styles.footerLink}
               style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}

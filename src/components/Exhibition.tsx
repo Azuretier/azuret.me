@@ -20,11 +20,12 @@ function PlaybackTime({ duration }: { duration: number }) {
 export default function Exhibition({ slug, title, duration, heading, children, editions }: ExhibitionProps) {
   const src = `/art/${slug}.html`
   const infoId = `about-${slug}`
+  const ctaPrefix = slug.replace(/-/g, '_')
 
   return (
     <main className={styles.gallery} lang="ja">
       <header className={styles.header}>
-        <a className={styles.home} href="/" aria-label="azuret.me ホームへ">
+        <a data-ga-cta={`${ctaPrefix}_home`} className={styles.home} href="/" aria-label="azuret.me ホームへ">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12H4m7-7-7 7 7 7" />
           </svg>
@@ -35,7 +36,7 @@ export default function Exhibition({ slug, title, duration, heading, children, e
         </h1>
         <div className={styles.tools}>
           {duration !== undefined && <PlaybackTime duration={duration} />}
-          <button type="button" popoverTarget={infoId} aria-label="作品情報と操作方法" title="作品情報と操作方法">
+          <button data-ga-cta={`${ctaPrefix}_info`} type="button" popoverTarget={infoId} aria-label="作品情報と操作方法" title="作品情報と操作方法">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5m0-9v.5" />
@@ -52,7 +53,7 @@ export default function Exhibition({ slug, title, duration, heading, children, e
         </div>
         {children}
         <div className={styles.editions}>
-          <a href={src}>作品だけを開く</a>
+          <a data-ga-cta={`${ctaPrefix}_open`} href={src}>作品だけを開く</a>
           {editions}
         </div>
       </section>

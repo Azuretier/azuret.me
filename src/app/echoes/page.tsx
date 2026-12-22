@@ -55,9 +55,9 @@ export default function EchoesPage() {
           <Image src="/art/echoes/flight.webp" alt="翼を広げ、雲海に浮かぶ都市へ飛ぶリュシア" fill priority sizes="(max-width: 760px) 100vw, 78vw" />
         </div>
         <nav className={styles.nav} aria-label="ページ内とサイトの移動">
-          <a href="/" className={styles.brand}><span aria-hidden="true">←</span> azuret.me</a>
-          <a href="#controls">遊び方</a>
-          <a href="#source">実装を読む</a>
+          <a data-ga-cta="echoes_nav_home" href="/" className={styles.brand}><span aria-hidden="true">←</span> azuret.me</a>
+          <a data-ga-cta="echoes_nav_controls" href="#controls">遊び方</a>
+          <a data-ga-cta="echoes_nav_source" href="#source">実装を読む</a>
         </nav>
         <div className={styles.intro}>
           <h1>
@@ -66,11 +66,11 @@ export default function EchoesPage() {
           </h1>
           <p className={styles.story}>雲海に浮かぶ六つの島。<br />翼を失った星騎士リュシアは、<br />天空の鐘を鳴らすため、三つの音を探す。</p>
           <div className={styles.actions}>
-            <a href={play} className={styles.play}>
+            <a data-ga-cta="echoes_hero_play" href={play} className={styles.play}>
               <svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16" fill="currentColor"><path d="M1 1v14l12-7z" /></svg>
               ゲームを始める
             </a>
-            <a href={repo}>GitHub でソースを見る <Arrow /></a>
+            <a data-ga-cta="echoes_hero_github" href={repo}>GitHub でソースを見る <Arrow /></a>
           </div>
           <p className={styles.specs}>PC ブラウザ専用　/　WebGL 2　/　キーボード・マウス</p>
         </div>
@@ -86,7 +86,7 @@ export default function EchoesPage() {
           <p>個人でゲームを作っている方が、気になった動きを手元で試せるように、ソースコードとテストを公開しています。<br />このプロトタイプは OpenAI の GPT-6.3 Astra を使って制作しました。公開版には環境音と効果音が入っています。</p>
           <div className={styles.examples}>
             {examples.map(example => (
-              <a href={`${repo}/blob/main/src/${example.path}`} key={example.path}>
+              <a data-ga-cta={`echoes_source_${example.still}`} href={`${repo}/blob/main/src/${example.path}`} key={example.path}>
                 <Image src={`/art/echoes/${example.still}.png`} alt="" width={1920} height={1080} sizes="(max-width: 760px) 92vw, (max-width: 1300px) 30vw, 390px" />
                 <h3>{example.name}</h3>
                 <p>{example.text}</p>
@@ -94,7 +94,7 @@ export default function EchoesPage() {
               </a>
             ))}
           </div>
-          <a className={styles.readme} href={`${repo}#readme`}>手元で動かす手順とテストを見る <Arrow /></a>
+          <a data-ga-cta="echoes_readme" className={styles.readme} href={`${repo}#readme`}>手元で動かす手順とテストを見る <Arrow /></a>
         </section>
 
         <section id="controls" className={styles.controls}>
@@ -108,16 +108,16 @@ export default function EchoesPage() {
               <dt>メニュー</dt><dd>Esc で操作方法や環境設定、M で消音、F10 で全画面</dd>
             </dl>
             <div className={styles.links}>
-              <a href={play}>ゲームを始める <Arrow /></a>
-              <a href={`${play}?view=character`}>星装の間を開く <Arrow /></a>
-              <a href={`${repo}/blob/main/PLAY.md`}>操作ガイド <Arrow /></a>
+              <a data-ga-cta="echoes_controls_play" href={play}>ゲームを始める <Arrow /></a>
+              <a data-ga-cta="echoes_controls_character" href={`${play}?view=character`}>星装の間を開く <Arrow /></a>
+              <a data-ga-cta="echoes_controls_guide" href={`${repo}/blob/main/PLAY.md`}>操作ガイド <Arrow /></a>
             </div>
           </div>
         </section>
         <footer className={styles.links}>
-          <a href="/">azuret.me</a>
-          <a href={`${repo}/blob/main/ASSET_LICENSES.md`}>素材の出典</a>
-          <a href="/echoes/play/NOTICE.txt">ライセンス</a>
+          <a data-ga-cta="echoes_footer_home" href="/">azuret.me</a>
+          <a data-ga-cta="echoes_footer_credits" href={`${repo}/blob/main/ASSET_LICENSES.md`}>素材の出典</a>
+          <a data-ga-cta="echoes_footer_license" href="/echoes/play/NOTICE.txt">ライセンス</a>
         </footer>
       </div>
     </main>

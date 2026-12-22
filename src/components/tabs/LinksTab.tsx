@@ -3,6 +3,7 @@
 import styles from '../../app/home.module.css'
 import { socialLinks, linksPage } from '../../config/siteConfig'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { useSiteLink } from '../../lib/useSiteLink'
 
 /* ── social icons ────────────────────────────────────────── */
 
@@ -37,6 +38,7 @@ interface LinksTabProps {
 
 export default function LinksTab({ visible }: LinksTabProps) {
   const { t } = useLanguage()
+  const gamesUrl = useSiteLink('links_games')
 
   const descriptionMap: Record<string, string> = {
     x: t.linksPage.xDescription,
@@ -70,7 +72,8 @@ export default function LinksTab({ visible }: LinksTabProps) {
           {socialLinks.map((s, i) => (
             <a
               key={s.id}
-              href={s.href}
+              data-ga-cta={s.id === 'website' ? 'links_games' : `links_${s.id}`}
+              href={s.id === 'website' ? gamesUrl : s.href}
               target="_blank"
               rel="noopener noreferrer"
               className={`${styles.linkCard} ${visible ? styles.linkCardVisible : ''}`}

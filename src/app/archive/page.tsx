@@ -24,7 +24,7 @@ export default function ArchivePage() {
     <Exhibition
       slug="archive"
       title={title}
-      editions={<a href="/art/archive.html" download="Azuret-Archive.html">全6版をオフライン保存</a>}
+      editions={<a data-ga-cta="archive_download" href="/art/archive.html" download="Azuret-Archive.html">全6版をオフライン保存</a>}
     >
       <p>2024年の自己紹介カードから、2026年の雨が降るエディタまで。Gitに残っていたコードをもとに、6つのプロフィールを復元しました。</p>
       <dl>

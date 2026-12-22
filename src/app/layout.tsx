@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { GoogleAnalytics } from '@next/third-parties/google'
+import CtaAnalytics from '../components/CtaAnalytics'
 import { LanguageProvider } from '../i18n/LanguageContext'
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
   return (
     <html lang="en">
       <head>
@@ -31,7 +32,7 @@ export default function RootLayout({
         <LanguageProvider>
           {children}
         </LanguageProvider>
-        {gaId && <GoogleAnalytics gaId={gaId} />}
+        {gaId && <><GoogleAnalytics gaId={gaId} /><CtaAnalytics /></>}
       </body>
     </html>
   )

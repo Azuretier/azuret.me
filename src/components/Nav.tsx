@@ -69,6 +69,7 @@ export default function Nav({
     <nav className={`${styles.nav} ${scrolled ? styles.navScrolled : ''}`}>
       <div className={styles.navInner}>
         <button
+          data-ga-cta="nav_logo"
           onClick={() => { onTabChange?.('home'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
           className={styles.logo}
           style={{ background: 'none', border: 'none', cursor: 'pointer' }}
@@ -81,6 +82,7 @@ export default function Nav({
             {navTabs.map((tab) => (
               <button
                 key={tab.key}
+                data-ga-cta={`nav_${tab.key}`}
                 onClick={() => { onTabChange?.(tab.key); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
                 className={`${styles.navLink} ${activeTab === tab.key ? styles.navLinkActive : ''}`}
                 style={{ background: 'none', border: 'none', cursor: 'pointer' }}
@@ -96,6 +98,7 @@ export default function Nav({
           {/* advancement widget */}
           <div className={styles.widgetWrapper}>
             <button
+              data-ga-cta="nav_progress"
               className={styles.widgetBtn}
               onClick={(e) => {
                 e.stopPropagation()

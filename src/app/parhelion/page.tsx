@@ -26,15 +26,15 @@ export default function ParhelionPage() {
       title={title}
       duration={54}
       heading={<><span>幻日</span><span lang="en">Parhelion</span></>}
-      editions={<a href="/art/parhelion.html#film">映像版で観る</a>}
+      editions={<a data-ga-cta="parhelion_film" href="/art/parhelion.html#film">映像版で観る</a>}
     >
       <p>最初の32音がガラスの羽根を一枚ずつ照らします。低音が途切れると、今度は水滴の上を金色の光が巡ります。</p>
       <p>約54秒で一周します。3D版は一時停止中もドラッグで回転、ホイールやピンチで拡大・縮小できます。</p>
       <dl>
         <dt>音楽</dt>
-        <dd><a href="https://suno.com/song/825e8f1d-a38a-4f6d-81cb-ff6512ffd2fe" target="_blank" rel="noreferrer">幻日 — PARHELION / Suno</a></dd>
+        <dd><a data-ga-cta="parhelion_suno" href="https://suno.com/song/825e8f1d-a38a-4f6d-81cb-ff6512ffd2fe" target="_blank" rel="noreferrer">幻日 — PARHELION / Suno</a></dd>
         <dt>着想</dt>
-        <dd><a href="https://x.com/studio_yebisu/status/2131483626630271359/video/1" target="_blank" rel="noreferrer">StudioYebisu の映像</a></dd>
+        <dd><a data-ga-cta="parhelion_x" href="https://x.com/studio_yebisu/status/2131483626630271359/video/1" target="_blank" rel="noreferrer">StudioYebisu の映像</a></dd>
         <dt>描画</dt>
         <dd>Three.js / WebGL 2</dd>
         <dt>操作</dt>

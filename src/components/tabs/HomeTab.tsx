@@ -158,7 +158,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
 
       <section className={styles.projectsSection}>
         <div className={styles.projectsGrid}>
-          <button onClick={() => onTabChange?.('l')} className={styles.projectCard} style={{ '--project-accent': '#e84057' } as React.CSSProperties}>
+          <button data-ga-cta="home_lol_memo" onClick={() => onTabChange?.('l')} className={styles.projectCard} style={{ '--project-accent': '#e84057' } as React.CSSProperties}>
             <div className={styles.projectIconWrapper}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
@@ -178,7 +178,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             </div>
           </button>
 
-          <button onClick={() => onTabChange?.('n')} className={styles.projectCard} style={{ '--project-accent': '#10b981' } as React.CSSProperties}>
+          <button data-ga-cta="home_nutrition" onClick={() => onTabChange?.('n')} className={styles.projectCard} style={{ '--project-accent': '#10b981' } as React.CSSProperties}>
             <div className={styles.projectIconWrapper}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 8h1a4 4 0 010 8h-1" />
@@ -200,7 +200,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             </div>
           </button>
 
-          <button onClick={() => onTabChange?.('workout')} className={styles.projectCard} style={{ '--project-accent': '#f59e0b' } as React.CSSProperties}>
+          <button data-ga-cta="home_workout" onClick={() => onTabChange?.('workout')} className={styles.projectCard} style={{ '--project-accent': '#f59e0b' } as React.CSSProperties}>
             <div className={styles.projectIconWrapper}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20.24 12.24a6 6 0 00-8.49-8.49L5 10.5V19h8.5z" />
@@ -220,7 +220,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             </div>
           </button>
 
-          <button onClick={() => onTabChange?.('english')} className={styles.projectCard} style={{ '--project-accent': '#2563eb' } as React.CSSProperties}>
+          <button data-ga-cta="home_english" onClick={() => onTabChange?.('english')} className={styles.projectCard} style={{ '--project-accent': '#2563eb' } as React.CSSProperties}>
             <div className={styles.projectIconWrapper}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5h7a4 4 0 014 4v10H8a4 4 0 00-4 4z" />
@@ -242,7 +242,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             </div>
           </button>
 
-          <button onClick={() => onTabChange?.('h')} className={styles.projectCard} style={{ '--project-accent': '#0f766e' } as React.CSSProperties}>
+          <button data-ga-cta="home_hybrid_notes" onClick={() => onTabChange?.('h')} className={styles.projectCard} style={{ '--project-accent': '#0f766e' } as React.CSSProperties}>
             <div className={styles.projectIconWrapper}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 4h10a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z" />
@@ -272,7 +272,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             { slug: 'echoes', title: '天穹の残響 — Echoes of the Empyrean', description: t.projects.echoesDescription, accent: '#ebcb8b' },
             { slug: 'archive', title: 'Azuret Profile Archive', description: t.projects.archiveDescription, accent: '#a1adff' },
           ].map(({ slug, title, description, accent }) => (
-            <a key={slug} href={`/${slug}`} className={styles.projectCard} style={{ '--project-accent': accent } as React.CSSProperties}>
+            <a key={slug} data-ga-cta={`home_${slug.replace(/-/g, '_')}`} href={`/${slug}`} className={styles.projectCard} style={{ '--project-accent': accent } as React.CSSProperties}>
               <div className={styles.projectIconWrapper}>
                 <img src={`/art/${slug}.jpg`} alt="" width="48" height="48" loading="lazy" className="h-full w-full rounded-[11px] object-cover" />
               </div>
