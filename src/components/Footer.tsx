@@ -1,9 +1,8 @@
 'use client'
 
 import styles from './Footer.module.css'
-import { siteIdentity, footerLinks } from '../config/siteConfig'
+import { siteIdentity, footerLinks, externalLinkProps } from '../config/siteConfig'
 import { useLanguage } from '../i18n/LanguageContext'
-import { useSiteLink } from '../lib/useSiteLink'
 import type { TabKey } from '../types'
 
 const footerCtaByLabel: Record<string, string> = {
@@ -15,7 +14,6 @@ const footerCtaByLabel: Record<string, string> = {
 
 export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) => void }) {
   const { t } = useLanguage()
-  const gamesUrl = useSiteLink('footer_games')
 
   const siteLinks: { label: string; tab: TabKey }[] = [
     { label: t.nav.home, tab: 'home' },
@@ -32,8 +30,8 @@ export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) =>
             <a
               key={link.href}
               data-ga-cta={footerCtaByLabel[link.label]}
-              href={link.href === 'https://azuretier.net' ? gamesUrl : link.href}
-              {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              href={link.href}
+              {...(link.external ? externalLinkProps(link.href) : {})}
               className={styles.footerLink}
             >
               {link.label}
@@ -47,7 +45,7 @@ export default function Footer({ onTabChange }: { onTabChange?: (tab: TabKey) =>
               key={link.href}
               data-ga-cta={footerCtaByLabel[link.label]}
               href={link.href}
-              {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              {...(link.external ? externalLinkProps(link.href) : {})}
               className={styles.footerLink}
             >
               {link.label}

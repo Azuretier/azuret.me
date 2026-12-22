@@ -78,11 +78,20 @@ export const profileBanner = {
 
 /* ── Footer Links ──────────────────────────────────────────── */
 
+const gamesUrl = 'https://azuretier.net/'
+
+// Share only the site origin with our game site. Keep other destinations private.
+export function externalLinkProps(href: string) {
+    return href === gamesUrl
+        ? { target: '_blank', rel: 'noopener', referrerPolicy: 'strict-origin' as const }
+        : { target: '_blank', rel: 'noopener noreferrer' }
+}
+
 export const footerLinks = {
     resources: {
         heading: 'Resources',
         links: [
-            { label: 'azuretier.net', href: 'https://azuretier.net', external: true },
+            { label: 'azuretier.net', href: gamesUrl, external: true },
             { label: 'GitHub', href: 'https://github.com/Azuretier', external: true },
         ],
     },
@@ -135,7 +144,7 @@ export const socialLinks = [
         name: 'azuretier.net',
         handle: 'Game Website',
         description: 'The main hub for all things Azuretier.',
-        href: 'https://azuretier.net',
+        href: gamesUrl,
         color: '#10b981',
     },
 ]
