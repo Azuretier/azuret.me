@@ -2,5 +2,6 @@
 public/art/tidal-glass.html binary
 public/art/aeris.html binary
 public/art/sea.html binary
+public/art/archive.html binary
 # Vite output from Azuretier/echoes-of-the-empyrean
 public/echoes/play/** -text linguist-generated=true

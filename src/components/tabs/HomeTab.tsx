@@ -270,6 +270,7 @@ export default function HomeTab({ visible, onTabChange }: HomeTabProps) {
             { slug: 'aeris', title: 'AERIS', description: t.projects.aerisDescription, accent: '#83ffe0' },
             { slug: 'sea', title: '一匹の海', description: t.projects.seaDescription, accent: '#f1cc9b' },
             { slug: 'echoes', title: '天穹の残響 — Echoes of the Empyrean', description: t.projects.echoesDescription, accent: '#ebcb8b' },
+            { slug: 'archive', title: 'Azuret Profile Archive', description: t.projects.archiveDescription, accent: '#a1adff' },
           ].map(({ slug, title, description, accent }) => (
             <a key={slug} href={`/${slug}`} className={styles.projectCard} style={{ '--project-accent': accent } as React.CSSProperties}>
               <div className={styles.projectIconWrapper}>
