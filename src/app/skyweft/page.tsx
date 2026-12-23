@@ -55,17 +55,6 @@ export default function SkyweftPage() {
           </div>
           <h1 className={styles.title}>空織り<span lang="en">SKYWEFT</span></h1>
           <p>天塩の干潟で、天蓋獣オルネアに挑む。<br />ひとりでも、仲間とでも。最大4人の協力レイド。</p>
-          <a className={styles.download} href="/skyweft/download" download={windows.file}
-            data-ga-cta="skyweft_download" aria-describedby="windows-info">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-            </svg>
-            Windows版をダウンロード
-          </a>
-          <div className={styles.build}>
-            <span id="windows-info">v{windows.version} · x64 · ZIP 約{Math.round(windows.bytes / 1e6)} MB</span>
-            <a href="#start" data-ga-cta="skyweft_guide">起動方法</a>
-          </div>
         </div>
       </header>
 
@@ -86,6 +75,21 @@ export default function SkyweftPage() {
           <span className={styles.corner}><ExternalArrow /></span>
         </a>
       </section>
+
+      <div className={styles.release}>
+        <a className={styles.download} href="/skyweft/download" download={windows.file}
+          data-ga-cta="skyweft_download" aria-describedby="windows-info">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+          </svg>
+          Windows版をダウンロード
+        </a>
+        <div className={styles.build}>
+          <span id="windows-info">v{windows.version} · x64 · ZIP 約{Math.round(windows.bytes / 1e6)} MB</span>
+          <a href="#start" data-ga-cta="skyweft_guide">起動方法</a>
+        </div>
+      </div>
+
       <section id="start" className={styles.guide} aria-labelledby="start-title">
         <h2 id="start-title">Windows版の起動方法</h2>
         <ol>

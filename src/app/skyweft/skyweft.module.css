@@ -16,7 +16,7 @@
 .hero {
   isolation: isolate;
   position: relative;
-  min-height: clamp(540px, 42vw, 740px);
+  min-height: clamp(465px, min(41vw, 66svh), 790px);
   display: grid;
   align-items: center;
 }
@@ -61,7 +61,6 @@
 .intro {
   justify-self: center;
   margin-right: 47%;
-  padding-top: 22px;
   text-align: center;
   text-shadow: 0 2px 12px #021325;
 }
@@ -104,19 +103,22 @@
   letter-spacing: .055em;
 }
 
+.release {
+  margin-top: clamp(36px, 4vw, 64px);
+  text-align: center;
+}
+
 .download {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 11px;
-  margin-top: clamp(18px, 1.65vw, 30px);
   min-height: 54px;
   padding: 0 30px;
   background: linear-gradient(#ffe5ab, #f5c67b);
   border: 1px solid #ffe9bb;
   border-radius: 5px;
   box-shadow: 0 5px 22px #00112670, inset 0 0 0 3px #ffdf99, inset 0 0 0 4px #ad763958;
-  text-shadow: none;
   font-size: 16px;
   font-weight: 700;
   color: #152135;
@@ -292,7 +294,7 @@
   }
   .nav { inset: 8px 5% auto; font-size: 13px; }
   .nav a { gap: 6px; }
-  .intro { margin-right: 0; padding-top: 0; }
+  .intro { margin-right: 0; }
   .crest img { width: 36px; }
   .title { font-size: 64px; margin-block: 0 18px; }
   .intro p { font-size: clamp(12px, 3.25vw, 15px); letter-spacing: .015em; }
