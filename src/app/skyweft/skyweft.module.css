@@ -1,11 +1,10 @@
 .page {
   --night: #061326;
   --gold: #ffdc98;
-  --bottom-space: clamp(36px, 5vw, 90px);
   --serif: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'MS PMincho', serif;
   background: var(--night);
   color: #f4f8ff;
-  padding-bottom: var(--bottom-space);
+  padding-bottom: clamp(36px, 5vw, 90px);
 }
 
 .page a:focus-visible, .page button:focus-visible {
@@ -14,12 +13,10 @@
 }
 
 .showcase {
-  min-height: 100svh;
-  padding-bottom: var(--bottom-space);
+  /* Keep the download below the opening view even with mobile browser controls hidden. */
+  min-height: 100vh;
+  min-height: 100lvh;
 }
-
-.noGutter { scrollbar-width: none; }
-.noGutter::-webkit-scrollbar { display: none; }
 
 .hero {
   isolation: isolate;
@@ -112,7 +109,7 @@
 }
 
 .release {
-  padding-top: max(36px, 100lvh - 100svh);
+  margin-top: clamp(36px, 4vw, 64px);
   text-align: center;
 }
 

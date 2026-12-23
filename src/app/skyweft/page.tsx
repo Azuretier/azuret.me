@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next'
 import Image from 'next/image'
 import { siteIdentity } from '../../config/siteConfig'
 import Film from './Film'
-import Opening from './Opening'
 import { windows } from './release'
 import styles from './skyweft.module.css'
 
@@ -37,7 +36,7 @@ function ExternalArrow() {
 export default function SkyweftPage() {
   return (
     <main lang="ja" className={styles.page}>
-      <Opening>
+      <div className={styles.showcase}>
         <header className={styles.hero}>
           <Image className={styles.scene} src="/art/skyweft/skyweft.webp" alt="" priority fill unoptimized />
           <nav className={styles.nav} aria-label="関連サイト">
@@ -77,7 +76,7 @@ export default function SkyweftPage() {
             <span className={styles.corner}><ExternalArrow /></span>
           </a>
         </section>
-      </Opening>
+      </div>
 
       <div className={styles.release}>
         <a className={styles.download} href="/skyweft/download" download={windows.file}
