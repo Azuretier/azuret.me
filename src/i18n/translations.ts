@@ -114,6 +114,7 @@ export interface Translations {
     aerisDescription: string
     seaDescription: string
     echoesDescription: string
+    skyweftDescription: string
     archiveDescription: string
     openButton: string
   }
@@ -217,6 +218,7 @@ const en: Translations = {
     aerisDescription: 'Build by the bay or take on the ruins with six classes and up to four players.',
     seaDescription: 'Dive into the space of a single breath. Each light you choose adds a note to your melody.',
     echoesDescription: 'Fly between six floating islands in a 3D action RPG prototype. Explore the TypeScript and Three.js source on GitHub.',
+    skyweftDescription: 'A first-person raid for up to four players. Watch combat techniques or switch perspectives in a battle replay.',
     archiveDescription: 'Revisit six profiles from 2024 to 2026, from the first animated card to the rain on the editor window.',
     openButton: 'Open',
   },
@@ -318,6 +320,7 @@ const ja: Translations = {
     aerisDescription: '6職で星環の遺跡に挑み、入り江に街を築く。最大4人で遊べるボクセルアクションRPG。',
     seaDescription: '母の息継ぎ、〇・八秒に広がる百層の海。光を選んで潜るたび、あなたの旋律に一音が加わります。',
     echoesDescription: '六つの浮島を飛び巡る3DアクションRPG。個人開発の参考に、TypeScriptとThree.jsで作った試作版のソースを公開しています。',
+    skyweftDescription: '最大4人で天蓋獣オルネアに挑む一人称レイド。戦技の映像と、視点を切り替えられる戦闘リプレイを公開しています。',
     archiveDescription: '初期の自己紹介カードから雨の降るエディタまで、2024〜2026年のプロフィール6版を見比べられます。',
     openButton: '開く',
   },
@@ -419,6 +422,7 @@ const th: Translations = {
     aerisDescription: 'เลือกเล่นได้ 6 อาชีพ สร้างเมืองริมอ่าวและสำรวจซากโบราณสถานร่วมกันสูงสุด 4 คน',
     seaDescription: 'ดำดิ่งสู่ทะเลร้อยชั้นในชั่วลมหายใจเดียว ทุกดวงแสงที่เลือกจะเพิ่มโน้ตหนึ่งตัวให้ทำนองของคุณ',
     echoesDescription: 'บินสำรวจเกาะลอยฟ้าทั้งหกในเกมแอ็กชัน RPG สามมิติต้นแบบ พร้อมซอร์สโค้ด TypeScript และ Three.js บน GitHub',
+    skyweftDescription: 'เกมเรดมุมมองบุคคลที่หนึ่งสำหรับผู้เล่นสูงสุด 4 คน ชมคลิปท่าต่อสู้หรือสลับมุมกล้องในรีเพลย์การต่อสู้',
     archiveDescription: 'ย้อนดูหน้าโปรไฟล์ 6 เวอร์ชันในช่วงปี 2024–2026 ตั้งแต่การ์ดแนะนำตัวใบแรกจนถึงหน้าต่างเขียนโค้ดท่ามกลางสายฝน',
     openButton: 'เปิด',
   },
@@ -520,6 +524,7 @@ const es: Translations = {
     aerisDescription: 'Elige entre seis clases, construye junto a la bahía y explora las ruinas con hasta cuatro jugadores.',
     seaDescription: 'Sumérgete en un mar de cien capas que cabe en un suspiro. Cada luz que elijas añade una nota a tu melodía.',
     echoesDescription: 'Vuela entre seis islas flotantes en este prototipo de RPG de acción en 3D. Consulta el código de TypeScript y Three.js en GitHub.',
+    skyweftDescription: 'Una incursión en primera persona para hasta cuatro jugadores. Mira las técnicas de combate o cambia de perspectiva en la repetición.',
     archiveDescription: 'Explora seis versiones del perfil de 2024 a 2026, desde la primera tarjeta animada hasta el editor bajo la lluvia.',
     openButton: 'Abrir',
   },
