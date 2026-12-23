@@ -16,7 +16,7 @@
 .hero {
   isolation: isolate;
   position: relative;
-  height: clamp(465px, min(41vw, 66svh), 790px);
+  min-height: clamp(540px, 42vw, 740px);
   display: grid;
   align-items: center;
 }
@@ -61,6 +61,7 @@
 .intro {
   justify-self: center;
   margin-right: 47%;
+  padding-top: 22px;
   text-align: center;
   text-shadow: 0 2px 12px #021325;
 }
@@ -85,7 +86,7 @@
   font: 600 clamp(76px, 7.8vw, 142px)/1.23 var(--serif);
   letter-spacing: .1em;
   padding-left: .1em;
-  margin-block: 8px clamp(23px, 2.3vw, 40px);
+  margin-block: 5px clamp(16px, 1.5vw, 27px);
   color: #fff6df;
 }
 
@@ -102,6 +103,68 @@
   line-height: 2.05;
   letter-spacing: .055em;
 }
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-top: clamp(18px, 1.65vw, 30px);
+  min-height: 54px;
+  padding: 0 30px;
+  background: linear-gradient(#ffe5ab, #f5c67b);
+  border: 1px solid #ffe9bb;
+  border-radius: 5px;
+  box-shadow: 0 5px 22px #00112670, inset 0 0 0 3px #ffdf99, inset 0 0 0 4px #ad763958;
+  text-shadow: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: #152135;
+}
+
+.download:hover { background: #ffebc1; }
+.download:active { background: #efbd6e; }
+
+.build {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 10px;
+  color: #d6e5f3;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.build a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.build a:hover, .guide summary:hover { color: #fff6df; }
+
+.guide {
+  width: min(87%, 1320px);
+  margin: clamp(36px, 4vw, 64px) auto 0;
+  padding-top: 30px;
+  border-top: 1px solid #afced438;
+  font-size: clamp(14px, 1.05vw, 16px);
+  color: #d9e5f2;
+  line-height: 1.9;
+}
+
+.guide h2 {
+  color: #fff6df;
+  font: 600 clamp(20px, 1.7vw, 28px)/1.4 var(--serif);
+  letter-spacing: .04em;
+}
+
+.guide ol { list-style: decimal; margin: 16px 0 10px 1.5em; }
+.guide li { padding-left: .4em; }
+.guide li::marker { color: var(--gold); }
+.guide p { color: #acbfd4; font-size: .92em; }
+.guide summary { width: fit-content; padding-block: 10px; cursor: pointer; color: var(--gold); font-size: .92em; }
+.guide code { display: block; overflow-wrap: anywhere; user-select: all; font-size: 13px; }
 
 .gallery {
   position: relative;
@@ -212,13 +275,13 @@
       linear-gradient(0deg, var(--night), transparent 23%, transparent 83%, #051126d9),
       linear-gradient(90deg, #041124cc, #04112485 43%, transparent 65%);
   }
-  .gallery { width: 92%; }
+  .gallery, .guide { width: 92%; }
   .card { aspect-ratio: 1.8; }
 }
 
 @media (max-width: 740px) {
   .hero {
-    height: auto;
+    min-height: 0;
     padding-top: clamp(244px, 57vw, 340px);
     padding-bottom: 34px;
   }
@@ -229,10 +292,14 @@
   }
   .nav { inset: 8px 5% auto; font-size: 13px; }
   .nav a { gap: 6px; }
-  .intro { margin-right: 0; }
+  .intro { margin-right: 0; padding-top: 0; }
   .crest img { width: 36px; }
   .title { font-size: 64px; margin-block: 0 18px; }
   .intro p { font-size: clamp(12px, 3.25vw, 15px); letter-spacing: .015em; }
+  .download { padding: 0 24px; font-size: 15px; min-height: 52px; }
+  .build { gap: 14px; font-size: 12px; }
+  .guide { width: min(90%, 520px); padding-top: 24px; }
+  .guide li + li { margin-top: 6px; }
   .gallery { width: min(90%, 520px); margin-top: 0; grid-template-columns: 1fr; }
   .card { min-height: 172px; aspect-ratio: 2; padding: 18px; }
   .caption span { font-size: clamp(10.5px, 2.95vw, 13px); }
