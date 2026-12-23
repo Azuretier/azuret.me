@@ -2,7 +2,6 @@
   --night: #061326;
   --gold: #ffdc98;
   --serif: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'MS PMincho', serif;
-  min-height: 100svh;
   background: var(--night);
   color: #f4f8ff;
   padding-bottom: clamp(36px, 5vw, 90px);
@@ -13,10 +12,16 @@
   outline-offset: 5px;
 }
 
+.showcase {
+  /* Keep the download below the opening view even with mobile browser controls hidden. */
+  min-height: 100vh;
+  min-height: 100lvh;
+}
+
 .hero {
   isolation: isolate;
   position: relative;
-  min-height: clamp(465px, min(41vw, 66svh), 790px);
+  height: clamp(465px, min(41vw, 66svh), 790px);
   display: grid;
   align-items: center;
 }
@@ -85,7 +90,7 @@
   font: 600 clamp(76px, 7.8vw, 142px)/1.23 var(--serif);
   letter-spacing: .1em;
   padding-left: .1em;
-  margin-block: 5px clamp(16px, 1.5vw, 27px);
+  margin-block: 8px clamp(23px, 2.3vw, 40px);
   color: #fff6df;
 }
 
@@ -283,7 +288,7 @@
 
 @media (max-width: 740px) {
   .hero {
-    min-height: 0;
+    height: auto;
     padding-top: clamp(244px, 57vw, 340px);
     padding-bottom: 34px;
   }

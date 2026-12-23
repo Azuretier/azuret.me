@@ -36,45 +36,47 @@ function ExternalArrow() {
 export default function SkyweftPage() {
   return (
     <main lang="ja" className={styles.page}>
-      <header className={styles.hero}>
-        <Image className={styles.scene} src="/art/skyweft/skyweft.webp" alt="" priority fill unoptimized />
-        <nav className={styles.nav} aria-label="関連サイト">
-          <a href="/" data-ga-cta="skyweft_home">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M17 10H3m6-6-6 6 6 6" />
-            </svg>
-            azuret.me
-          </a>
-          <a href={rankings} target="_blank" rel="noopener" data-ga-cta="skyweft_ranking">
-            レイドランキング <ExternalArrow />
-          </a>
-        </nav>
-        <div className={styles.intro}>
-          <div className={styles.crest}>
-            <Image src="/art/skyweft/mark.svg" alt="" width={48} height={44} unoptimized />
+      <div className={styles.showcase}>
+        <header className={styles.hero}>
+          <Image className={styles.scene} src="/art/skyweft/skyweft.webp" alt="" priority fill unoptimized />
+          <nav className={styles.nav} aria-label="関連サイト">
+            <a href="/" data-ga-cta="skyweft_home">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M17 10H3m6-6-6 6 6 6" />
+              </svg>
+              azuret.me
+            </a>
+            <a href={rankings} target="_blank" rel="noopener" data-ga-cta="skyweft_ranking">
+              レイドランキング <ExternalArrow />
+            </a>
+          </nav>
+          <div className={styles.intro}>
+            <div className={styles.crest}>
+              <Image src="/art/skyweft/mark.svg" alt="" width={48} height={44} unoptimized />
+            </div>
+            <h1 className={styles.title}>空織り<span lang="en">SKYWEFT</span></h1>
+            <p>天塩の干潟で、天蓋獣オルネアに挑む。<br />ひとりでも、仲間とでも。最大4人の協力レイド。</p>
           </div>
-          <h1 className={styles.title}>空織り<span lang="en">SKYWEFT</span></h1>
-          <p>天塩の干潟で、天蓋獣オルネアに挑む。<br />ひとりでも、仲間とでも。最大4人の協力レイド。</p>
-        </div>
-      </header>
+        </header>
 
-      <section className={styles.gallery} aria-label="ふたつの視点で見る戦い">
-        <Film />
-        <a className={styles.card} data-ga-cta="skyweft_replay"
-          href={`${rankings}?demo=1&watch=1&view=wide`} target="_blank" rel="noopener">
-          <Image className={styles.still} src="/art/skyweft/raid.jpg" alt="" fill unoptimized />
-          <span className={styles.symbol}>
-            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="14" cy="14" r="4" /><path d="M9 19c-4-1-7-3-7-5 0-3 5-6 12-6s12 3 12 6-5 6-12 6m3-3-3 3 3 3" />
-            </svg>
-          </span>
-          <span className={styles.caption}>
-            <strong>戦闘リプレイ</strong>
-            <span>視点を切り替えて、4人の動きを追う</span>
-          </span>
-          <span className={styles.corner}><ExternalArrow /></span>
-        </a>
-      </section>
+        <section className={styles.gallery} aria-label="ふたつの視点で見る戦い">
+          <Film />
+          <a className={styles.card} data-ga-cta="skyweft_replay"
+            href={`${rankings}?demo=1&watch=1&view=wide`} target="_blank" rel="noopener">
+            <Image className={styles.still} src="/art/skyweft/raid.jpg" alt="" fill unoptimized />
+            <span className={styles.symbol}>
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="14" cy="14" r="4" /><path d="M9 19c-4-1-7-3-7-5 0-3 5-6 12-6s12 3 12 6-5 6-12 6m3-3-3 3 3 3" />
+              </svg>
+            </span>
+            <span className={styles.caption}>
+              <strong>戦闘リプレイ</strong>
+              <span>視点を切り替えて、4人の動きを追う</span>
+            </span>
+            <span className={styles.corner}><ExternalArrow /></span>
+          </a>
+        </section>
+      </div>
 
       <div className={styles.release}>
         <a className={styles.download} href="/skyweft/download" download={windows.file}
