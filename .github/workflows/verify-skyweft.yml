@@ -1,0 +1,58 @@
+name: Verify SKYWEFT
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - src/app/skyweft/release.ts
+      - .github/workflows/verify-skyweft.yml
+  pull_request:
+    paths:
+      - src/app/skyweft/release.ts
+      - src/app/skyweft/page.tsx
+      - src/app/skyweft/download/route.ts
+      - scripts/verify-skyweft.mjs
+      - tests/skyweft-*.test.mjs
+      - .github/workflows/verify-skyweft.yml
+  schedule:
+    - cron: '17 0 * * 1' # Mondays at 09:17 JST
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Download the Windows ZIP and check its bytes and SHA-256
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      github.event_name != 'release' ||
+      (startsWith(github.event.release.tag_name, 'skyweft-v') && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # A release tag can predate the corresponding site update.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            src/app/skyweft
+            tests
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test the release checks and download route
+        run: node --test tests/skyweft-*.test.mjs
+      - name: Compare the page with GitHub Releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SKYWEFT_RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/verify-skyweft.mjs ${{ (github.event_name == 'release' || github.event_name == 'push' || inputs.full) && '--full' || '' }}
