@@ -116,9 +116,16 @@ for (const view of views) {
     await expect(page.locator(selectors.title)).toContainText('SKYWEFT');
     await expect(page.locator(selectors.film)).toContainText('戦技映像');
     await expect(page.locator(selectors.replay)).toContainText('戦闘リプレイ');
-    await expect(page.locator('main img')).toHaveCount(4);
+    // WebKit can abort decode() while hydration selects a lazy image source.
+    // Only retry image readiness. Keep sampling layout throughout this wait.
+    const images = page.locator('main img');
+    await expect(images).toHaveCount(4);
+    await expect(async () => {
+      await images.evaluateAll(async elements => {
+        await Promise.all(elements.map(img => img.decode()));
+      });
+    }).toPass({ timeout: 10_000 });
     await page.evaluate(async () => {
-      await Promise.all([...document.querySelectorAll('main img')].map(img => img.decode()));
       await document.fonts.ready;
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
