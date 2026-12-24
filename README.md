@@ -109,6 +109,20 @@ npm install
 npm run dev
 ```
 
+## SKYWEFT の配布ファイル検証
+
+紹介ページと `/skyweft/download` が参照する `src/app/skyweft/release.ts` を、GitHub Releases で最後に公開された `skyweft-v*` の正式版と照合します。Node.js 24 で実行でき、依存パッケージのインストールは不要です。
+
+```bash
+node --test tests/skyweft-*.test.mjs       # 通信なしでリンクと検証処理をテスト
+node scripts/verify-skyweft.mjs           # タグ、ファイル名、バイト数、SHA-256、配布URL
+node scripts/verify-skyweft.mjs --full    # 上記の一致後、ZIP本体のサイズとSHA-256も確認
+```
+
+GitHub Actions の **Verify SKYWEFT** は、関連する PR と毎週月曜 9:17（日本時間）にメタデータのみを検証します。正式版の公開時と、`main` の `release.ts` またはこのワークフローの変更時は、ZIP もストリームで読み取ります。ファイルの保存や展開は行いません。手動実行では `full` で切り替えられます。
+
+更新時は `skyweft-vX.Y.Z` に `Skyweft-X.Y.Z-Windows-x64.zip` を添付し、ビルド時に確認したバージョン・バイト数・SHA-256 を `release.ts` に反映してください。公開が先の場合、旧版を参照する `main` との不一致で検証は失敗し、設定の更新後に自動で再検証されます。ZIP を差し替えた場合は **Run workflow** から `full` を選び直ちに確認できます。
+
 ## Building for Production / 本番ビルド
 
 ```bash
