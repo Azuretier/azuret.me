@@ -1,0 +1,63 @@
+name: SKYWEFT opening layout
+
+on:
+  push:
+    paths: &layout
+      - 'src/app/skyweft/**'
+      - 'src/app/globals.css'
+      - 'src/app/layout.tsx'
+      - 'public/art/skyweft.jpg'
+      - 'public/art/skyweft/**'
+      - 'tests/skyweft/**'
+      - 'playwright.skyweft.config.mjs'
+      - 'package*.json'
+      - 'next.config.js'
+      - 'postcss.config.mjs'
+      - '.github/workflows/skyweft-layout.yml'
+  pull_request:
+    paths: *layout
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    # Branch pushes already cover same-repository pull requests.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            projects: --project=chromium --project=firefox --project=webkit
+          - os: windows-latest
+            projects: --project=edge
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            public/art/skyweft
+            tests/skyweft
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install Playwright browsers and Japanese fonts
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Check opening layout
+        run: npm run test:skyweft -- ${{ matrix.projects }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: skyweft-layout-${{ runner.os }}
+          path: playwright-report/
+          retention-days: 7

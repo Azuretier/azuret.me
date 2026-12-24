@@ -109,6 +109,28 @@ npm install
 npm run dev
 ```
 
+## SKYWEFT の初期表示テスト
+
+Node.js 24 とインストール済みの Microsoft Edge を使う場合は、開発サーバーを停止して次を実行します。
+
+```bash
+npm ci
+npx playwright install chromium firefox webkit
+npm run test:skyweft
+```
+
+テストは本番用ビルドを作り、127.0.0.1 のポート 3417 で起動して終了時に停止します。既存の本番用ビルドを使う場合は、起動済みのサーバーのオリジンを `SKYWEFT_BASE_URL` に設定してください。Linux で共有ライブラリも必要な場合は `npx playwright install --with-deps chromium firefox webkit` を使います。
+
+- Edge 単独で実行するには `npm run test:skyweft -- --project=edge` を使います。
+- Edge がない環境では `npm run test:skyweft -- --project=chromium --project=firefox --project=webkit` で実行できます。
+- 各ブラウザで6種類の画面サイズを検査します。390px 幅では高さを 844px から 1000px に広げた後も確認します。これは画面サイズの再現で、実機のアドレスバー操作は含みません。
+
+12月23日の修正 `0dc697e` を基準に、JavaScript の読み込みをいったん保留し、初期配置と読み込み中の各フレームを比較します。スクロールバーに使う幅をブラウザごとに実測し、表示領域の幅の変化や主要要素の 1 CSS px を超える移動を検出します。映像を閉じてからダウンロードまでスクロールできることも確認します。外部フォントはシステムフォントで代替し、動画と ZIP は取得しません。
+
+1440×1000 と 390×844 では、共通の基準画像と縦横を約 1/6 に縮小した画面を比較します。OS ごとの文字の描画差を考慮し、色差のしきい値を 0.25、差分の上限を PC で 2.5%、スマホ幅で 5% にしています。失敗時は `npx playwright show-report` で画像、座標、トレースを確認できます。
+
+意図したデザイン変更で基準を更新するときは `npm run test:skyweft -- --project=chromium --update-snapshots=all` を実行し、`tests/skyweft/reference/` の差分を確認してから全ブラウザで再実行します。
+
 ## Building for Production / 本番ビルド
 
 ```bash
